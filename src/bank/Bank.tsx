@@ -15,7 +15,7 @@ const useNativeDriver = Platform.OS !== 'web';
 export const Bank = forwardRef<BankHandle, Props>(function Bank({ width, height, top, floor, active, sound, haptics, full, onValue }, ref) {
   const { ready, draw, view } = useSurface(width, height);
   const room = floor - top, w = Math.min(width * 0.66, 300, (room * 0.78) / pig.ratio), h = w * pig.ratio, left = (width - w) / 2, y = top + (room - h) * 0.56;
-  const flow = useMemo(() => new Flow({ x: left + w * pig.slotX, y: y + h * pig.slotY, slope: pig.slope }, w * 0.064), [left, w, y, h]);
+  const flow = useMemo(() => new Flow({ x: left + w * pig.slotX, y: y + h * pig.slotY }, w * 0.064), [left, w, y, h]);
   const press = useRef(new Animated.Value(0)).current, shake = useRef(new Animated.Value(0)).current;
   const now = useRef({ sound, haptics, onValue }); now.current = { sound, haptics, onValue };
   const wake = useRef(() => {});
