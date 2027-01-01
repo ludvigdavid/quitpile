@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, View } from 'react-native';
+import { Animated, Easing, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { addDays, coinsSaved, costPerDay, daysBetween, freeDays, habitOn, money, saved, streak, unanswered, type Beta, type Save, type Status } from '../engine/savings';
 import { feel } from '../native/feel';
+import { FEEL_NAMES, STANDARD, type FeelName } from '../pile/feels';
 import { Pile, type PileHandle } from '../pile/Pile';
 import { longDate } from '../ui/Month';
+import { Hold } from '../ui/Hold';
 import { Bar, Button, Digits, Link, Press, T } from '../ui/parts';
 import { C } from '../ui/theme';
 
@@ -25,10 +27,35 @@ export const Home = ({ save, today, active, width, height, setDay, setBeta }: { 
   useEffect(() => {
     if (!active) return;
     const d = coins - shown.current;
-    if (!d) return;
     shown.current = coins;
-    if (d > 0) pile.current?.rain(d, coins, 650); else pile.current?.settle(coins);
-  }, [coins, active]);
+    if (d > 0) { if (total !== sum) count(sum, total); pile.current?.rain(d, coins, 650); return; }
+    if (d < 0) pile.current?.settle(coins);
+    finish(false);
+  }, [coins, total, active]);
+
+  // The total follows the coins: it moves on when some have landed, and arrives with the last one.
+  const [sum, setSum] = useState(total), counting = useRef<{ from: number; to: number; at: number } | null>(null), late = useRef<ReturnType<typeof setTimeout>>(undefined), now = useRef(total), pop = useRef(new Animated.Value(1)).current;
+  now.current = total;
+  const count = (from: number, to: number) => { clearTimeout(late.current); late.current = setTimeout(() => finish(false), 8000); counting.current = { from, to, at: Date.now() }; setSum(from); };
+  const finish = (big: boolean) => {
+    clearTimeout(late.current); counting.current = null; setSum(now.current);
+    if (big) { pop.setValue(1.07); Animated.spring(pop, { toValue: 1, speed: 14, bounciness: 12, useNativeDriver: Platform.OS !== 'web' }).start(); }
+  };
+  const landed = (part: number) => {
+    const c = counting.current, t = Date.now();
+    if (!c) return;
+    if (part === 1) return finish(true);
+    if (t - c.at > 340) { c.at = t; setSum(Math.floor(c.from + (c.to - c.from) * part)); }
+  };
+  useEffect(() => () => clearTimeout(late.current), []);
+
+  /** For testers: today's coins once more, without changing anything that is saved. */
+  const replay = () => {
+    const day = costPerDay(habitOn(save, today)), n = Math.max(1, Math.round(day));
+    pile.current?.settle(Math.max(0, coins - n)); count(Math.max(0, total - day), total); pile.current?.rain(n, coins, 500);
+  };
+  const feeling = (FEEL_NAMES.includes(beta?.feel as FeelName) ? beta!.feel : STANDARD) as FeelName, tried = useRef(feeling);
+  useEffect(() => { if (active && beta && tried.current !== feeling) replay(); tried.current = feeling; }, [feeling]);
   useEffect(() => { if (!missing.length) setOne(false); }, [missing.length]);
 
   const yes = (list: string[]) => {
@@ -45,16 +72,18 @@ export const Home = ({ save, today, active, width, height, setDay, setBeta }: { 
       <View style={{ position: 'absolute', left: 0, right: 0, top: floor, height: panel, backgroundColor: C.card }} />
       <View style={{ paddingTop: inset.top + 22, alignItems: 'center', gap: 4 }}>
         <T size={16} w="bold" color={C.soft}>Saved so far</T>
-        <Digits text={money(total, save.currency)} size={Math.min(60, (width - 40) / (money(total, save.currency).length * 0.58))} />
+        <Animated.View style={{ transform: [{ scale: pop }] }}><Digits text={money(sum, save.currency)} ms={counting.current ? 260 : 520} size={Math.min(60, (width - 40) / (money(total, save.currency).length * 0.58))} /></Animated.View>
         <View style={{ backgroundColor: C.card, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 7, marginTop: 4 }}>
           <T size={15} w="heavy" color={C.berry}>{days ? `${days} ${days === 1 ? 'day' : 'days'} smoke-free` : wait > 0 ? `${wait} ${wait === 1 ? 'day' : 'days'} to go` : freeDays(save, today).length ? 'A new streak starts now' : 'Your first day'}</T>
         </View>
-        {showGoal && save.goal ? <View style={{ width: width * 0.56, marginTop: 14, gap: 6 }}><Bar part={total / save.goal.amount} /><T size={14} w="bold" color={C.soft} center>{total >= save.goal.amount ? `${save.goal.name || 'Goal'} reached` : `${save.goal.name || 'Goal'}: ${money(save.goal.amount, save.currency)}`}</T></View> : null}
+        {showGoal && save.goal ? <View style={{ width: width * 0.56, marginTop: 14, gap: 6 }}><Bar part={sum / save.goal.amount} /><T size={14} w="bold" color={C.soft} center>{total >= save.goal.amount ? `${save.goal.name || 'Goal'} reached` : `${save.goal.name || 'Goal'}: ${money(save.goal.amount, save.currency)}`}</T></View> : null}
       </View>
 
-      <Pile ref={pile} width={width} height={height} floor={floor} top={inset.top + (showGoal ? 215 : 165)} start={shown.current} active={active} sound={save.sound} haptics={save.haptics} meter={beta?.meter} limit={beta?.limit} />
+      <Pile ref={pile} width={width} height={height} floor={floor} top={inset.top + (showGoal ? 215 : 165)} start={shown.current} active={active} sound={save.sound} haptics={save.haptics} meter={beta?.meter} limit={beta?.limit} feeling={feeling} onLand={landed} />
 
       {beta ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ position: 'absolute', left: 0, right: 0, bottom: 4, height: 48 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 22, alignItems: 'center' }}>
+        <Press id="replay" onPress={replay} style={[chip, { backgroundColor: C.berry }]}><T size={15} w="bold" color="#fff">Play a day</T></Press>
+        <Press id="feel" onPress={() => setBeta({ ...beta, feel: FEEL_NAMES[(FEEL_NAMES.indexOf(feeling) + 1) % FEEL_NAMES.length] })} style={chip}><T size={15} w="bold" color={C.berry}>Feel: {feeling}</T></Press>
         {([['+100', 100], ['+1 000', 1000], ['+10 000', 10000], ['+1 month', costPerDay(habitOn(save, today)) * 30], ['+1 year', costPerDay(habitOn(save, today)) * 365]] as [string, number][]).map(([t, n]) => <Press key={t} id={'add' + t} onPress={() => setBeta({ ...beta, coins: Math.min(1e7, beta.coins + Math.round(n)) })} style={chip}><T size={15} w="bold" color={C.berry}>{t}</T></Press>)}
         {beta.coins ? <Press id="clear" onPress={() => setBeta({ ...beta, coins: 0 })} style={[chip, { backgroundColor: C.line }]}><T size={15} w="bold">Remove test coins</T></Press> : null}
       </ScrollView> : null}
@@ -66,24 +95,27 @@ export const Home = ({ save, today, active, width, height, setDay, setBeta }: { 
               <View style={{ flex: 1 }}><Button quiet id="no" text={all ? 'Not all' : 'No'} onPress={() => (all ? setOne(true) : setDay(ask, 'slip'))} /></View>
               <View style={{ flex: 1 }}><Button id="yes" text={all ? 'Yes, all' : 'Yes'} onPress={() => yes(all ? missing : [ask])} /></View>
             </View></View>
-          : status === 'free' ? <View><Done /><Link id="undo" text="Undo" onPress={() => setDay(today, null)} /></View>
+          : status === 'free' ? <Undo onPress={() => { feel.tap(save); setDay(today, null); }} />
           : status === 'slip' ? <View style={{ gap: 4 }}><T size={18} w="heavy" center>Your money is still here</T><T size={16} color={C.soft} center>Your {money(total, save.currency)} stays. Start again tomorrow.</T><Link id="undo" text="Undo" onPress={() => setDay(today, null)} /></View>
-          : <View><Button id="check" text="I'm smoke-free today" onPress={() => yes([today])} /><Link id="slip" text="I smoked today" onPress={() => { feel.tap(save); setDay(today, 'slip'); }} /></View>}
+          : <Hold text="I'm smoke-free today" width={width - 44} on={save} onDone={() => yes([today])}><Link id="slip" text="I smoked today" onPress={() => { feel.tap(save); setDay(today, 'slip'); }} /></Hold>}
       </View>
     </View>
   );
 };
 
-/** The button after checking in: the tick draws itself. */
-const Done = () => {
-  const v = useRef(new Animated.Value(0)).current;
+/** What the button becomes after checking in: a tick that draws itself, and a calm Undo for the rest of the day. */
+const Undo = ({ onPress }: { onPress: () => void }) => {
+  const v = useRef(new Animated.Value(0)).current, since = useRef(Date.now());
   useEffect(() => { Animated.timing(v, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [v]);
   return (
-    <View style={{ height: 62, borderRadius: 31, backgroundColor: C.blush, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-      <Animated.View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.berry, alignItems: 'center', justifyContent: 'center', transform: [{ scale: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0.4, 1.15, 1] }) }] }}>
-        <Svg width={22} height={22} viewBox="0 0 24 24" fill="none"><AnimatedPath d="M5 12.5 10 17.5 19.5 7" stroke="#fff" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={[24, 24]} strokeDashoffset={v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [24, 24, 0] })} /></Svg>
-      </Animated.View>
-      <T size={18} w="heavy" color={C.berry}>Smoke-free today</T>
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
+        <Animated.View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.berry, alignItems: 'center', justifyContent: 'center', transform: [{ scale: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0.4, 1.15, 1] }) }] }}>
+          <Svg width={19} height={19} viewBox="0 0 24 24" fill="none"><AnimatedPath d="M5 12.5 10 17.5 19.5 7" stroke="#fff" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={[24, 24]} strokeDashoffset={v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [24, 24, 0] })} /></Svg>
+        </Animated.View>
+        <T size={18} w="heavy" color={C.berry}>Smoke-free today</T>
+      </View>
+      <Button quiet id="undo" text="Undo" onPress={() => { if (Date.now() - since.current > 700) onPress(); }} />
     </View>
   );
 };

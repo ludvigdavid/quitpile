@@ -20,6 +20,8 @@ P
 cat > manifest.json <<'M'
 { "name": "Quitpile", "short_name": "Quitpile", "start_url": "./", "display": "standalone", "background_color": "#FBF6F1", "theme_color": "#FBF6F1", "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }
 M
+# A held finger must not select text or open a menu
+sed -i 's#</head>#<style>body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}</style></head>#' index.html
 echo "{ \"version\": \"$V\" }" > version.json
 cat > update.js <<'U'
 // Loads the page again when a newer version is out: at start and when the app is opened again. Tries each version once.

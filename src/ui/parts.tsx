@@ -10,23 +10,23 @@ export const T = ({ children, size = 16, w = 'body', color = C.ink, center, styl
 );
 
 /** A number where only the digits that changed roll to their new value. */
-export const Digits = ({ text, size, color = C.ink }: { text: string; size: number; color?: string }) => {
+export const Digits = ({ text, size, color = C.ink, ms = 520 }: { text: string; size: number; color?: string; ms?: number }) => {
   const chars = [...text];
   return (
     <View style={{ flexDirection: 'row' }} accessible accessibilityLabel={text}>
-      {chars.map((c, i) => <Digit key={chars.length - i} c={c} size={size} color={color} />)}
+      {chars.map((c, i) => <Digit key={chars.length - i} c={c} size={size} color={color} ms={ms} />)}
     </View>
   );
 };
-const Digit = ({ c, size, color }: { c: string; size: number; color: string }) => {
+const Digit = ({ c, size, color, ms }: { c: string; size: number; color: string; ms: number }) => {
   const [pair, setPair] = useState({ now: c, before: '' });
   const v = useRef(new Animated.Value(1)).current;
   if (pair.now !== c) setPair({ now: c, before: pair.now });
   useEffect(() => {
     if (!pair.before) return;
     v.setValue(0);
-    Animated.timing(v, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
-  }, [pair, v]);
+    Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+  }, [pair, v]); // eslint-disable-line react-hooks/exhaustive-deps
   const st = { fontFamily: F.heavy, fontSize: size, lineHeight: size * 1.2, color, fontVariant: ['tabular-nums' as const] };
   return (
     <View style={{ overflow: 'hidden', height: size * 1.2 }}>

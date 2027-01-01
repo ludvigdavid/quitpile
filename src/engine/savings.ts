@@ -3,7 +3,7 @@ export type Status = 'free' | 'slip';
 export type Habit = { from: string; perDay: number; packPrice: number; perPack: number };
 export type Goal = { name: string; amount: number };
 /** For testing. The extra coins lie in the pile but never count as savings. */
-export type Beta = { coins: number; limit: number; meter: boolean };
+export type Beta = { coins: number; limit: number; meter: boolean; /** Name of the feel being tried, see src/pile/feels.ts. */ feel?: string };
 export type Save = {
   v: 1;
   quitDate: string;
