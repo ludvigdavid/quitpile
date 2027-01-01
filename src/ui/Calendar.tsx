@@ -5,15 +5,16 @@ import { tick } from './feel';
 import { longDate, MONTHS } from './Month';
 import { mix, type Look } from './looks';
 import { T } from './parts';
+import { useTaste } from './taste';
 
 type Props = { look: Look; days: Record<string, true>; first: string; today: string; width: number; /** Room for it. */ height: number; onDay: (d: string) => void };
 const One = memo(function One({ month, look, days, first, today, width, height, onDay }: Props & { month: string }) {
   const [y, m] = month.split('-').map(Number), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate(), ink = look.on[0], back = look.bands[0], tint = mix(back, ink, 0.26);
-  const cell = Math.floor((width - 40) / 7), row = Math.min(cell + 8, (height - 138) / 6), dot = Math.min(44, cell - 4, row - 5), all = Array.from({ length: n }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`), marked = all.filter(d => days[d]).length;
+  const cell = Math.floor((width - 40) / 7), title = Math.min(height * 0.095, (width - 64) / (9 * useTaste().font.letter)), row = Math.min(cell * 1.5, (height - 84 - title * 1.2) / 6), dot = Math.min(50, cell - 4, row - 5), all = Array.from({ length: n }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`), marked = all.filter(d => days[d]).length;
   const flows = (d: string, col: number, side: -1 | 1) => { const e = addDays(d, side); return !!days[d] && !!days[e] && col !== (side < 0 ? 0 : 6) && e.slice(0, 7) === month; };
   return (
     <View style={{ width, paddingHorizontal: 20 }}>
-      <View style={{ paddingHorizontal: 6 }}><T size={46} w="heavy" color={ink} fixed>{MONTHS[m - 1]}</T><T exact size={17} color={ink} style={{ opacity: 0.85 }}>{y}{marked ? `, ${marked} smoke-free ${marked === 1 ? 'day' : 'days'}` : ''}</T></View>
+      <View style={{ paddingHorizontal: 6 }}><T size={title} w="heavy" color={ink} fixed>{MONTHS[m - 1]}</T><T exact size={17} color={ink} style={{ opacity: 0.85 }}>{y}{marked ? `, ${marked} smoke-free ${marked === 1 ? 'day' : 'days'}` : ''}</T></View>
       <View style={{ flexDirection: 'row', marginTop: 12, marginBottom: 4 }}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <View key={i} style={{ width: cell }}><T exact size={14} color={ink} center style={{ opacity: 0.75 }}>{d}</T></View>)}</View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: cell * 7, minHeight: row * 6 }}>
         {Array.from({ length: lead }, (_, i) => <View key={i} style={{ width: cell, height: row }} />)}

@@ -22,7 +22,7 @@ cat > manifest.json <<'M'
 { "name": "Quitpile", "short_name": "Quitpile", "start_url": "./", "display": "standalone", "background_color": "#A3294F", "theme_color": "#A3294F", "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }
 M
 # iOS 26 and later blur the top of a web page or Home Screen app, unless a solid, fixed bar covers the full width there. Its height goes with EDGE in src/ui/inset.ts
-sed -i 's#</head>#<style>html,body{background-color:\#A3294F}\#edge{position:fixed;top:0;left:0;right:0;z-index:10;height:calc(env(safe-area-inset-top, 0px) + 14px);background-color:\#A3294F}</style></head>#; s#<div id="root">#<div id="edge" aria-hidden="true"></div><div id="root">#' index.html
+sed -i 's#</head>#<style>html,body{background-color:\#A3294F}\#edge{position:fixed;top:0;left:0;right:0;z-index:10;overflow:hidden;height:calc(env(safe-area-inset-top, 0px) + 14px);background-color:\#A3294F}</style></head>#; s#<div id="root">#<div id="edge" aria-hidden="true"></div><div id="root">#' index.html
 # A held finger must not select text or open a menu
 sed -i 's#</head>#<style>*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important}input,textarea{-webkit-user-select:text!important;user-select:text!important}</style></head>#' index.html
 echo "{ \"version\": \"$V\" }" > version.json

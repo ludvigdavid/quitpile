@@ -23,7 +23,7 @@
         flex: 1;
       }
     </style>
-  <link rel="icon" href="./favicon.ico"/><style>html,body{background-color:#A3294F}#edge{position:fixed;top:0;left:0;right:0;z-index:10;height:calc(env(safe-area-inset-top, 0px) + 14px);background-color:#A3294F}</style><style>*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important}input,textarea{-webkit-user-select:text!important;user-select:text!important}</style><link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.10.0"><link rel="manifest" href="./manifest.json"><meta name="theme-color" content="#A3294F"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quitpile"><script data-version="0.10.0">(() => {
+  <link rel="icon" href="./favicon.ico"/><style>html,body{background-color:#A3294F}#edge{position:fixed;top:0;left:0;right:0;z-index:10;overflow:hidden;height:calc(env(safe-area-inset-top, 0px) + 14px);background-color:#A3294F}</style><style>*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important}input,textarea{-webkit-user-select:text!important;user-select:text!important}</style><link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.10.1"><link rel="manifest" href="./manifest.json"><meta name="theme-color" content="#A3294F"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quitpile"><script data-version="0.10.1">(() => {
   if (!/\.github\.io$/.test(location.hostname)) return;
   const mine = document.currentScript.dataset.version;
   const look = async () => {
@@ -38,7 +38,7 @@
   window.newest = Promise.race([look(), new Promise(r => setTimeout(r, 2500))]);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 })();
-</script><link rel="preload" as="script" href="./app.js?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/BebasNeue_400Regular.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Caveat_700Bold.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/DMSerifDisplay_400Regular.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Fraunces_500Medium.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Fraunces_700Bold.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Nunito_700Bold.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Nunito_900Black.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Oswald_400Regular.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Oswald_600SemiBold.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Outfit_200ExtraLight.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Outfit_400Regular.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Outfit_500Medium.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Outfit_600SemiBold.ttf?v=0.10.0"><link rel="preload" as="font" crossorigin href="./files/Outfit_800ExtraBold.ttf?v=0.10.0"></head>
+</script><link rel="preload" as="script" href="./app.js?v=0.10.1"><link rel="preload" as="font" crossorigin href="./files/Nunito_700Bold.ttf?v=0.10.1"><link rel="preload" as="font" crossorigin href="./files/Nunito_900Black.ttf?v=0.10.1"></head>
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
@@ -60,7 +60,7 @@
 <div id="load" role="status" aria-label="Quitpile is loading"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="top:79%"><path d="M0 4Q25-4 50 4T100 4V100H0Z" style="fill:var(--b,#EDBFBE)"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="top:89%"><path d="M0 4Q25 12 50 4T100 4V100H0Z" style="fill:var(--c,#F8E3DF)"/></svg><div>Quitpile</div><button onclick="location.reload()">Slow connection. Tap to try again.</button></div>
 <script>
 // The app starts once this page has been drawn and its waves are moving by themselves, or they would stand still while the phone reads the code.
-requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const s = document.createElement('script'); s.src = './app.js?v=0.10.0'; document.body.append(s); }, 60)));
+requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const s = document.createElement('script'); s.src = './app.js?v=0.10.1'; document.body.append(s); }, 60)));
 </script>
 <div id="root"></div>
   
