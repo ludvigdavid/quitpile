@@ -21,6 +21,8 @@ P
 cat > manifest.json <<'M'
 { "name": "Quitpile", "short_name": "Quitpile", "start_url": "./", "display": "standalone", "background_color": "#FBF6F1", "theme_color": "#FBF6F1", "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }
 M
+# iOS 26 and later blur the top of a web page or Home Screen app, unless a solid, fixed bar covers the full width there. Its height goes with EDGE in src/ui/inset.ts
+sed -i 's#</head>#<style>html,body{background-color:\#FBF6F1}\#edge{position:fixed;top:0;left:0;right:0;z-index:10;height:calc(env(safe-area-inset-top, 0px) + 14px);background-color:\#FBF6F1}</style></head>#; s#<div id="root">#<div id="edge" aria-hidden="true"></div><div id="root">#' index.html
 # A held finger must not select text or open a menu
 sed -i 's#</head>#<style>body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}</style></head>#' index.html
 echo "{ \"version\": \"$V\" }" > version.json

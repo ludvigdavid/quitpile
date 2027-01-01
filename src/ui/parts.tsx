@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useInset } from './inset';
 import Svg, { Path } from 'react-native-svg';
 import { C, F } from './theme';
 
@@ -55,7 +55,7 @@ export const Link = ({ text, onPress, id }: { text: string; onPress: () => void;
 );
 export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[s.card, style]}>{children}</View>;
 export const Page = ({ title, children }: { title: string; children: ReactNode }) => {
-  const i = useSafeAreaInsets();
+  const i = useInset();
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingTop: i.top + 18, paddingBottom: 36, gap: 16 }} showsVerticalScrollIndicator={false}>
       <T size={32} w="heavy">{title}</T>{children}
@@ -67,7 +67,7 @@ export const Bar = ({ part }: { part: number }) => (
 );
 
 export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) => {
-  const i = useSafeAreaInsets();
+  const i = useInset();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>

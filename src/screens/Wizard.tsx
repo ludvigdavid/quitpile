@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useInset } from '../ui/inset';
 import { Bank, type BankHandle } from '../bank/Bank';
 import { addDays, coinSteps, CURRENCIES, money, readNumber, type Answers } from '../engine/savings';
 import { longDate, Month } from '../ui/Month';
@@ -15,7 +15,7 @@ const Q = [
   ['Are you saving for something?', 'Skip this if you like.'],
 ];
 export const Wizard = ({ today, width, height, onDone }: { today: string; width: number; height: number; onDone: (a: Answers) => void }) => {
-  const inset = useSafeAreaInsets();
+  const inset = useInset();
   const [step, setStep] = useState(0);
   const [quitDate, setQuit] = useState(today), [perDay, setDay] = useState(15), [perPack, setPack] = useState(20);
   const [price, setPrice] = useState(''), [currency, setCur] = useState('kr');
@@ -28,11 +28,11 @@ export const Wizard = ({ today, width, height, onDone }: { today: string; width:
 
   if (step === 5) return (
     <View style={{ flex: 1 }}>
-      <Bank ref={bank} width={width} height={height} top={inset.top + 165} floor={floor} active sound haptics full onValue={setSum} />
       <View pointerEvents="none" style={{ paddingTop: inset.top + 70, paddingHorizontal: 30, gap: 8 }}>
         <T size={30} w="heavy" center>{sum} {sum === 1 ? 'coin' : 'coins'} a day</T>
         <T size={17} color={C.soft} center>Each coin is {money(1, currency)} that you don't spend on cigarettes.</T>
       </View>
+      <Bank ref={bank} width={width} height={height} top={inset.top + 165} floor={floor} active sound haptics full onValue={setSum} />
       <View style={{ position: 'absolute', left: 24, right: 24, top: floor + 30 }}>
         <Button text="Start saving" onPress={finish} id="start" /><Link text="Change my answers" onPress={() => setStep(0)} />
       </View>

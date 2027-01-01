@@ -6,8 +6,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Backdrop, backOf } from './src/back/Backdrop';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Backdrop } from './src/back/Backdrop';
 import { setDay, start, type Status } from './src/engine/savings';
 import { feel } from './src/native/feel';
 import { CalendarScreen } from './src/screens/CalendarScreen';
@@ -16,6 +16,7 @@ import { Savings } from './src/screens/Savings';
 import { Settings } from './src/screens/Settings';
 import { Wizard } from './src/screens/Wizard';
 import { useSave, useToday } from './src/store';
+import { useInset } from './src/ui/inset';
 import { Icon, T, type IconName } from './src/ui/parts';
 import { C } from './src/ui/theme';
 
@@ -28,7 +29,7 @@ export default function App() {
 }
 function Main() {
   const [fonts, fontError] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
-  const today = useToday(), { save, set, update } = useSave(today), inset = useSafeAreaInsets();
+  const today = useToday(), { save, set, update } = useSave(today), inset = useInset();
   const [tab, setTab] = useState<IconName>('home'), [box, setBox] = useState({ w: 0, h: 0 });
   const ready = (fonts || !!fontError) && save !== undefined && box.w > 0;
   useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
@@ -38,8 +39,8 @@ function Main() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center' }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 480, overflow: 'hidden' }} onLayout={e => { const { width: w, height } = e.nativeEvent.layout; setBox(b => (b.w === w && b.h >= height ? b : { w, h: height })); }}>
-        {!ready ? null : !save ? <Wizard today={today} width={box.w} height={box.h} onDone={a => { set(start(a, today)); setTab('home'); }} /> : <>
-          <Backdrop back={backOf(save.beta?.back)} width={box.w} height={h} />
+        {!ready ? null : !save ? <><Backdrop width={box.w} height={box.h} /><Wizard today={today} width={box.w} height={box.h} onDone={a => { set(start(a, today)); setTab('home'); }} /></> : <>
+          <Backdrop width={box.w} height={h} />
           {/* Home stays mounted, so new coins drop in when you come back to it. */}
           <View style={{ position: 'absolute', width: box.w, height: h, opacity: tab === 'home' ? 1 : 0 }} pointerEvents={tab === 'home' ? 'auto' : 'none'} accessibilityElementsHidden={tab !== 'home'} importantForAccessibility={tab === 'home' ? 'auto' : 'no-hide-descendants'}>
             <Home save={save} today={today} active={tab === 'home'} width={box.w} height={h} setDay={day} setBeta={beta => update(s => ({ ...s, beta }))} openCalendar={openCalendar} />
