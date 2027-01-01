@@ -2,8 +2,8 @@
 export type Status = 'free' | 'slip';
 export type Habit = { from: string; perDay: number; packPrice: number; perPack: number };
 export type Goal = { name: string; amount: number };
-/** For testing. The extra coins lie in the pile but never count as savings. */
-export type Beta = { coins: number; limit: number; meter: boolean };
+/** For testing. The extra coins are shown on Home but never count as savings. */
+export type Beta = { coins: number };
 export type Save = {
   v: 1;
   quitDate: string;
@@ -34,8 +34,12 @@ export const costPerDay = (h: Habit) => (h.perDay * h.packPrice) / h.perPack;
 export const freeDays = (s: Save, today: string) =>
   Object.keys(s.days).filter(d => s.days[d] === 'free' && d >= s.quitDate && d <= today).sort();
 export const saved = (s: Save, today: string) => freeDays(s, today).reduce((a, d) => a + costPerDay(habitOn(s, d)), 0);
-/** One coin for each krona (euro, dollar…) saved, rounded like the total on screen. */
-export const coinsSaved = (s: Save, today: string) => Math.round(saved(s, today) + 1e-6);
+/** What the total shows after each coin on its way from one sum to another: 1 krona (euro, dollar…) a coin, and the exact sum with the last one.
+ *  Large sums get at most `most` coins, so each of them stands for more. */
+export const coinSteps = (from: number, to: number, cur: string, most = 90): number[] => {
+  const whole = cur === 'kr', a = whole ? Math.round(from) : from, n = Math.max(1, Math.ceil((whole ? Math.round(to) : to) - a - 1e-6)), k = Math.min(n, most);
+  return Array.from({ length: k }, (_, i) => (i === k - 1 ? to : n > most ? Math.round(a + ((to - a) * (i + 1)) / k) : a + i + 1));
+};
 export const notSmoked = (s: Save, today: string) => freeDays(s, today).reduce((a, d) => a + habitOn(s, d).perDay, 0);
 
 /** Past days without an answer. They neither break nor lengthen the streak; the app asks about them. */

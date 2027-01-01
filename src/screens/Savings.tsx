@@ -34,7 +34,7 @@ export const Savings = ({ save, today, setGoal }: { save: Save; today: string; s
       <T size={15} color={C.soft} center>{h.perDay} a day at {money(h.packPrice, cur)} a pack is {money(day, cur)} a day.</T>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Image source={require('../../assets/money/coin.png')} style={{ width: 40, height: 40 }} />
-        <T size={16} style={{ flex: 1 }}>Every coin in your pile is {money(1, cur)} you have saved.</T>
+        <T size={16} style={{ flex: 1 }}>Every coin in your piggy bank is {money(1, cur)} you have saved.</T>
       </Card>
       <Sheet open={edit} onClose={() => setEdit(false)} title="Savings goal">
         <TextInput testID="goalName" value={name} onChangeText={setName} placeholder="What for? A trip, a bike…" placeholderTextColor={C.soft} maxLength={30} style={{ fontFamily: F.bold, fontSize: 19, color: C.ink, backgroundColor: C.card, borderRadius: 20, padding: 18, textAlign: 'center', ...noOutline }} />

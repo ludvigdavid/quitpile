@@ -38,7 +38,7 @@ function Main() {
     <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center' }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 480, overflow: 'hidden' }} onLayout={e => { const { width: w, height } = e.nativeEvent.layout; setBox(b => (b.w === w && b.h >= height ? b : { w, h: height })); }}>
         {!ready ? null : !save ? <Wizard today={today} width={box.w} height={box.h} onDone={a => { set(start(a, today)); setTab('home'); }} /> : <>
-          {/* Home stays mounted, so the pile lies as it was when you come back. */}
+          {/* Home stays mounted, so new coins drop in when you come back to it. */}
           <View style={{ position: 'absolute', width: box.w, height: h, opacity: tab === 'home' ? 1 : 0 }} pointerEvents={tab === 'home' ? 'auto' : 'none'} accessibilityElementsHidden={tab !== 'home'} importantForAccessibility={tab === 'home' ? 'auto' : 'no-hide-descendants'}>
             <Home save={save} today={today} active={tab === 'home'} width={box.w} height={h} setDay={day} setBeta={beta => update(s => ({ ...s, beta }))} openCalendar={openCalendar} />
           </View>

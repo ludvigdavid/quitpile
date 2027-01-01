@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as S from '../src/engine/savings.ts';
-import { heap, layout, visible } from '../src/engine/pile.ts';
+import { schedule } from '../src/bank/flow.ts';
 
 const T = '2027-03-10';
 const fresh = (quitDate = T, x = {}) => S.start({ quitDate, perDay: 15, packPrice: 80, perPack: 20, currency: 'kr', goal: null, ...x }, T);
@@ -55,12 +55,12 @@ test('money and typed numbers', () => {
 test('a stored save opens, rubbish does not', () => {
   const s = fresh(); assert.deepEqual(S.upgrade(JSON.parse(JSON.stringify(s))), s); assert.equal(S.upgrade({ v: 9 }), null); assert.equal(S.upgrade(null), null);
 });
-test('a coin is one whole krona', () => {
-  const s = fresh('2027-03-08', { packPrice: 75 }); assert.equal(S.saved(s, T), 112.5); assert.equal(S.coinsSaved(s, T), 113);
-  assert.equal(S.saved({ ...s, beta: { coins: 5000, limit: 150, meter: true } }, T), 112.5);
+test('the total goes up by one for each coin and ends on the exact sum', () => {
+  const kr = S.coinSteps(281.25, 337.5, 'kr'); assert.equal(kr.length, 57); assert.deepEqual(kr.slice(0, 2), [282, 283]); assert.equal(kr[55], 337); assert.equal(kr[56], 337.5);
+  assert.deepEqual(S.coinSteps(10.25, 14, '€'), [11.25, 12.25, 13.25, 14]); assert.deepEqual(S.coinSteps(0, 0.3, 'kr'), [0.3]);
+  const many = S.coinSteps(0, 39262.5, 'kr'); assert.equal(many.length, 90); assert.equal(many[89], 39262.5); assert.ok(many.every((v, i) => !i || v > many[i - 1]));
+  const s = fresh('2027-03-08', { packPrice: 75 }); assert.equal(S.saved({ ...s, beta: { coins: 5000 } }, T), 112.5);
 });
-test('every coin is drawn up to 600, then the heap keeps growing', () => {
-  for (const n of [0, 1, 56, 150, 151, 600]) { const l = layout(n, 150, 390, 220); assert.equal(l.moving + l.still, n); }
-  let last = 0; for (let n = 1; n < 3e6; n = Math.ceil(n * 1.3)) { const v = visible(n); assert.ok(v >= last && v <= n && v <= 1100); last = v; }
-  for (const n of [1, 7, 450, 1350]) for (const r of [6, 9, 15]) { const h = heap(n, r, 390); assert.equal(h.coins.length, n); assert.ok(h.coins.every(c => c.x > 0 && c.x < 390 && c.y > 0)); }
+test('coins come faster and faster, the last one alone, within seconds', () => {
+  for (const n of [1, 2, 3, 56, 90]) { const t = schedule(n); assert.equal(t.length, n); assert.ok(t.every((v, i) => !i || v > t[i - 1])); assert.ok(t[n - 1] < 5600, String(t[n - 1])); }
 });

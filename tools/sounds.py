@@ -8,4 +8,5 @@ def save(name, d, f):
 def bell(f, parts, decay): return lambda t: sum(a * math.sin(2 * math.pi * f * k * t) * math.exp(-t * decay * q) for k, a, q in parts)
 METAL = [(1, 1, 1), (1.51, .6, 1.3), (2.33, .5, 1.7), (3.18, .3, 2.4), (4.7, .18, 3.5)]
 for i, f in enumerate([2350, 2640, 2960, 3320]): save(f'clink{i}', .22, bell(f, METAL, 26))
+save('last', .9, bell(2350, METAL, 6)) # the last coin rings out
 save('pop', .09, lambda t: math.sin(2 * math.pi * (420 + 2600 * t) * t) * math.exp(-t * 45))

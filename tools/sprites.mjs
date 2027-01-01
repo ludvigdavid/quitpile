@@ -1,4 +1,4 @@
-// Draws all money and confetti as one picture (assets/atlas.png) plus src/pile/atlas.json with the position of each
+// Draws all money and confetti as one picture (assets/atlas.png) plus src/bank/atlas.json with the position of each
 // sprite. Run: node tools/sprites.mjs. The designs are our own. Sizes below are in points at scale 1.
 import { createRequire } from 'module'; import fs from 'fs';
 const require = createRequire('/opt/'); let pw; try { pw = require('playwright'); } catch { pw = (await import('playwright')).default; }
@@ -30,7 +30,7 @@ const b = await pw.chromium.launch(), p = await b.newPage({ viewport: { width: W
 const shot = async (file, w, h, inner, bg) => { await p.setViewportSize({ width: w, height: h });
   await p.setContent(`<body style="margin:0;background:${bg || 'transparent'}"><svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" style="display:block">${defs}${inner}</svg>`); await p.screenshot({ path: file, omitBackground: !bg }); };
 await shot('assets/atlas.png', W, H, body);
-fs.writeFileSync('src/pile/atlas.json', JSON.stringify({ pixelsPerPoint: K, sprites: map }));
+fs.writeFileSync('src/bank/atlas.json', JSON.stringify({ pixelsPerPoint: K, sprites: map }));
 const one = { coin: [32, 32, coin(0, N)] };
 for (const [n, [w, h, s]] of Object.entries(one)) await shot(`assets/money/${n}.png`, w * 4, h * 4, `<g transform="translate(${w * 2} ${h * 2}) scale(4)">${s}</g>`);
 // App icon: a small heap on blush
