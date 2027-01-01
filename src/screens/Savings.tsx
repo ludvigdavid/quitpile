@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Image, TextInput, View } from 'react-native';
-import { addDays, costPerDay, daysToGoal, habitOn, money, notSmoked, readNumber, saved, type Goal, type Save } from '../engine/savings';
+import { Image, TextInput, useWindowDimensions, View } from 'react-native';
+import { addDays, costPerDay, daysToGoal, habitOn, money, notSmoked, readNumber, saved, streak, type Goal, type Save } from '../engine/savings';
 import { shortDate } from '../ui/Month';
 import { AmountInput, Bar, Button, Card, Digits, Link, noOutline, Page, Sheet, T } from '../ui/parts';
 import { C, F } from '../ui/theme';
@@ -9,12 +9,16 @@ export const Savings = ({ save, today, setGoal }: { save: Save; today: string; s
   const total = saved(save, today), h = habitOn(save, today), day = costPerDay(h), cur = save.currency, left = daysToGoal(save, today);
   const [edit, setEdit] = useState(false), [name, setName] = useState(''), [text, setText] = useState('');
   const amount = readNumber(text), goal = save.goal, n = notSmoked(save, today);
+  const row = streak(save, today), { width } = useWindowDimensions(), size = Math.min(42, (Math.min(480, width) - 190) / (money(total, cur).length * 0.58));
   const open = () => { setName(goal?.name ?? ''); setText(goal ? String(goal.amount) : ''); setEdit(true); };
   return (
     <Page title="Savings">
-      <Card style={{ alignItems: 'flex-start', gap: 2 }}>
-        <T size={16} color={C.soft}>Saved so far</T><Digits text={money(total, cur)} size={44} />
-        <T size={16} color={C.soft}>{money(n, '').trim()} {n === 1 ? 'cigarette' : 'cigarettes'} not smoked</T>
+      <Card style={{ gap: 2 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View><Digits text={money(total, cur)} size={size} /><T size={15} color={C.soft}>saved</T></View>
+          <View style={{ alignItems: 'flex-end' }}><Digits text={String(row)} size={size} color={C.berry} /><T size={15} color={C.soft}>{row === 1 ? 'day' : 'days'} in a row</T></View>
+        </View>
+        <T size={16} color={C.soft} style={{ marginTop: 8 }}>{money(n, '').trim()} {n === 1 ? 'cigarette' : 'cigarettes'} not smoked</T>
       </Card>
       {goal ? (
         <Card>

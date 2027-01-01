@@ -34,8 +34,8 @@ export const Hold = ({ text, onDone, on, width, children }: { text: string; onDo
       <Animated.View
         testID="check" accessible accessibilityRole="button" accessibilityLabel={text} accessibilityHint={reader ? undefined : 'Press and hold for two seconds'} onAccessibilityTap={onDone} {...(browser as object)}
         onStartShouldSetResponder={() => true} onResponderGrant={start} onResponderRelease={stop} onResponderTerminate={stop} onResponderTerminationRequest={() => false}
-        style={[{ height: 66, borderRadius: 33, backgroundColor: C.berry, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', transform: [{ scale: v.interpolate({ inputRange: [0, 0.06, 0.9, 1], outputRange: [1, 0.97, 0.95, 1.02] }) }] }, native ? null : ({ touchAction: 'none', cursor: 'pointer' } as object)]}>
-        <Animated.View style={{ position: 'absolute', left: 0, top: 0, width, height: 66, backgroundColor: '#7E1738', transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }] }} />
+        style={[{ height: 60, borderRadius: 30, backgroundColor: C.berry, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', transform: [{ scale: v.interpolate({ inputRange: [0, 0.06, 0.9, 1], outputRange: [1, 0.97, 0.95, 1.02] }) }] }, native ? null : ({ touchAction: 'none', cursor: 'pointer' } as object)]}>
+        <Animated.View style={{ position: 'absolute', left: 0, top: 0, width, height: 60, backgroundColor: '#7E1738', transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }] }} />
         <T size={18} w="heavy" color="#fff" center>{text}</T>
         <T size={14} w="bold" color="#FBDDE0" center>{holding ? 'Keep holding' : 'Press and hold'}</T>
       </Animated.View>

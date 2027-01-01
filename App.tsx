@@ -32,6 +32,7 @@ function Main() {
   const ready = (fonts || !!fontError) && save !== undefined && box.w > 0;
   useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
   const day = useCallback((d: string, st: Status | null) => update(s => setDay(s, d, st)), [update]);
+  const openCalendar = useCallback(() => setTab('calendar'), []);
   const bar = 58 + Math.max(10, inset.bottom), h = box.h - bar;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center' }}>
@@ -39,7 +40,7 @@ function Main() {
         {!ready ? null : !save ? <Wizard today={today} width={box.w} height={box.h} onDone={a => { set(start(a, today)); setTab('home'); }} /> : <>
           {/* Home stays mounted, so the pile lies as it was when you come back. */}
           <View style={{ position: 'absolute', width: box.w, height: h, opacity: tab === 'home' ? 1 : 0 }} pointerEvents={tab === 'home' ? 'auto' : 'none'} accessibilityElementsHidden={tab !== 'home'} importantForAccessibility={tab === 'home' ? 'auto' : 'no-hide-descendants'}>
-            <Home save={save} today={today} active={tab === 'home'} width={box.w} height={h} setDay={day} setBeta={beta => update(s => ({ ...s, beta }))} />
+            <Home save={save} today={today} active={tab === 'home'} width={box.w} height={h} setDay={day} setBeta={beta => update(s => ({ ...s, beta }))} openCalendar={openCalendar} />
           </View>
           <View style={{ height: h }} pointerEvents={tab === 'home' ? 'none' : 'auto'}>
             {tab === 'calendar' && <CalendarScreen save={save} today={today} setDay={day} />}

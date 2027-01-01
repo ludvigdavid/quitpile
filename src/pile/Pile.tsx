@@ -16,6 +16,7 @@ const web = Platform.OS === 'web';
 /** The money, drawn over the whole screen without catching touches, plus a touch surface from the top to the floor. */
 export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height, floor, top, start, active, sound, haptics, meter, limit = MOVING }, ref) {
   const { ready, draw, view } = useSurface(width, height);
+  const reach = Math.min(floor * 0.35, top); // the touch surface starts here
   const [reading, setReading] = useState('');
   const first = useRef(start);
   const sim = useMemo(() => { const s = new Sim(width, floor, floor - top, limit); s.fill(first.current); return s; }, [width, floor, top, limit]);
@@ -79,17 +80,17 @@ export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height,
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <View
-        style={{ position: 'absolute', left: 0, top: floor * 0.35, width, height: floor * 0.65 }}
+        style={{ position: 'absolute', left: 0, top: reach, width, height: floor - reach }}
         testID="pile" accessible accessibilityLabel="Your money pile. Tap it to make the money jump."
         onStartShouldSetResponder={() => active} onMoveShouldSetResponder={() => active}
         onResponderGrant={e => { last.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, moved: 0 }; }}
         onResponderMove={e => {
           const { pageX: x, pageY: y, locationX: lx, locationY: ly } = e.nativeEvent, l = last.current, dx = x - l.x, dy = y - l.y;
           l.x = x; l.y = y; l.moved += Math.abs(dx) + Math.abs(dy);
-          sim.push(lx, ly + floor * 0.35, dx, dy); wakeLoop.current();
+          sim.push(lx, ly + reach, dx, dy); wakeLoop.current();
         }}
         onResponderRelease={e => {
-          if (last.current.moved < 8) { sim.poke(e.nativeEvent.locationX, e.nativeEvent.locationY + floor * 0.35); wakeLoop.current(); }
+          if (last.current.moved < 8) { sim.poke(e.nativeEvent.locationX, e.nativeEvent.locationY + reach); wakeLoop.current(); }
           if (web && !asked.current) { asked.current = true; Accelerometer.requestPermissionsAsync().catch(() => {}); } // Safari wants a tap first
         }}
       />
