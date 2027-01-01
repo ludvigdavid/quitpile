@@ -1,0 +1,112 @@
+// All rules about days and money. Days are local dates written YYYY-MM-DD, so they compare and sort as text.
+export type Status = 'free' | 'slip';
+export type Habit = { from: string; perDay: number; packPrice: number; perPack: number };
+export type Goal = { name: string; amount: number };
+export type Save = {
+  v: 1;
+  quitDate: string;
+  habits: Habit[]; // sorted by from; each one counts from its own day until the next
+  days: Record<string, Status>;
+  goal: Goal | null;
+  currency: string;
+  reminder: { on: boolean; hour: number; minute: number };
+  sound: boolean;
+  haptics: boolean;
+};
+
+const pad = (n: number) => String(n).padStart(2, '0');
+export const key = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const parse = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+export const addDays = (k: string, n: number) => { const d = parse(k); d.setDate(d.getDate() + n); return key(d); };
+export const daysBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / 864e5);
+
+export const habitOn = (s: Save, day: string) => {
+  let h = s.habits[0];
+  for (const x of s.habits) if (x.from <= day) h = x;
+  return h;
+};
+export const costPerDay = (h: Habit) => (h.perDay * h.packPrice) / h.perPack;
+
+/** Smoke-free days that count: from the quit date up to and including today. */
+export const freeDays = (s: Save, today: string) =>
+  Object.keys(s.days).filter(d => s.days[d] === 'free' && d >= s.quitDate && d <= today).sort();
+export const saved = (s: Save, today: string) => freeDays(s, today).reduce((a, d) => a + costPerDay(habitOn(s, d)), 0);
+export const notSmoked = (s: Save, today: string) => freeDays(s, today).reduce((a, d) => a + habitOn(s, d).perDay, 0);
+
+/** Past days without an answer. They neither break nor lengthen the streak; the app asks about them. */
+export const unanswered = (s: Save, today: string) => {
+  const out: string[] = [];
+  for (let d = s.quitDate; d < today; d = addDays(d, 1)) if (!s.days[d]) out.push(d);
+  return out;
+};
+/** Smoke-free days since the last slip. */
+export const streak = (s: Save, today: string) => {
+  let n = 0;
+  for (let d = today; d >= s.quitDate && s.days[d] !== 'slip'; d = addDays(d, -1)) if (s.days[d] === 'free') n++;
+  return n;
+};
+export const bestStreak = (s: Save, today: string) => {
+  let n = 0, best = 0;
+  for (let d = s.quitDate; d <= today; d = addDays(d, 1)) {
+    if (s.days[d] === 'free') best = Math.max(best, ++n);
+    else if (s.days[d] === 'slip') n = 0;
+  }
+  return best;
+};
+
+export const setDay = (s: Save, day: string, status: Status | null): Save => {
+  const days = { ...s.days };
+  if (status) days[day] = status; else delete days[day];
+  return { ...s, days };
+};
+/** New habits or prices count from today on; what is already saved keeps its old price. */
+export const changeHabit = (s: Save, today: string, change: Partial<Omit<Habit, 'from'>>): Save => {
+  const from = today > s.quitDate ? today : s.quitDate;
+  const next = { ...habitOn(s, from), ...change, from };
+  const habits = [...s.habits.filter(h => h.from < from), next];
+  if (from === s.quitDate) return { ...s, habits: [next] };
+  return { ...s, habits };
+};
+/** How many days until the goal is reached if every day is smoke-free. */
+export const daysToGoal = (s: Save, today: string) => {
+  if (!s.goal) return null;
+  const left = s.goal.amount - saved(s, today), day = costPerDay(habitOn(s, today));
+  return left <= 0 ? 0 : day > 0 ? Math.ceil(left / day - 1e-9) : null;
+};
+
+export type Answers = { quitDate: string; perDay: number; packPrice: number; perPack: number; currency: string; goal: Goal | null };
+/** A quit date in the past counts as smoke-free up to yesterday; single days can be fixed in the calendar. */
+export const start = (a: Answers, today: string): Save => {
+  const days: Record<string, Status> = {};
+  for (let d = a.quitDate; d < today; d = addDays(d, 1)) days[d] = 'free';
+  return {
+    v: 1, quitDate: a.quitDate, habits: [{ from: a.quitDate, perDay: a.perDay, packPrice: a.packPrice, perPack: a.perPack }],
+    days, goal: a.goal, currency: a.currency, reminder: { on: false, hour: 20, minute: 0 }, sound: true, haptics: true,
+  };
+};
+/** Opens a stored save, also from older versions. Returns null if it can't be read. */
+export const upgrade = (raw: unknown): Save | null => {
+  const s = raw as Save | null;
+  if (!s || s.v !== 1 || !s.quitDate || !Array.isArray(s.habits) || !s.habits.length) return null;
+  return { ...s, days: s.days ?? {}, goal: s.goal ?? null, currency: s.currency ?? 'kr', reminder: s.reminder ?? { on: false, hour: 20, minute: 0 }, sound: s.sound ?? true, haptics: s.haptics ?? true };
+};
+
+/** When to remind: each coming day that isn't answered yet. */
+export const reminderTimes = (s: Save, today: string, now: Date, days = 30) => {
+  const out: Date[] = [];
+  for (let i = 0; i < days; i++) {
+    const k = addDays(today, i), d = parse(k); d.setHours(s.reminder.hour, s.reminder.minute, 0, 0);
+    if (k >= s.quitDate && d > now && !s.days[k]) out.push(d);
+  }
+  return out;
+};
+
+export const CURRENCIES = ['kr', '€', '$', '£', 'zł', 'CHF'];
+export const money = (n: number, cur: string) => {
+  const cents = cur !== 'kr' && Math.abs(n) < 1000 && Math.abs(n - Math.round(n)) > 0.004;
+  const [whole, dec] = Math.abs(n).toFixed(cents ? 2 : 0).split('.');
+  const t = whole.replace(/\B(?=(\d{3})+$)/g, '\u00A0') + (dec ? '.' + dec : '');
+  return (n < 0 ? '−' : '') + (['€', '$', '£'].includes(cur) ? cur + t : `${t}\u00A0${cur}`);
+};
+/** Reads what someone types, with comma or point. Returns null if it isn't a number. */
+export const readNumber = (t: string) => { const x = t.replace(/[\s\u00A0]/g, '').replace(',', '.'); return /^\d+(\.\d*)?$|^\.\d+$/.test(x) ? Number(x) : null; };

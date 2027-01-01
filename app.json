@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Quitpile",
+    "slug": "quitpile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FBF6F1",
+    "ios": {
+      "bundleIdentifier": "se.quitpile.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMotionUsageDescription": "Tilting the phone makes your money slide around."
+      }
+    },
+    "android": { "package": "se.quitpile.app" },
+    "web": { "favicon": "./assets/favicon.png", "bundler": "metro", "output": "single" },
+    "plugins": [
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#FBF6F1" }],
+      "expo-font",
+      ["expo-audio", { "microphonePermission": false }],
+      ["expo-sensors", { "motionPermission": "Tilting the phone makes your money slide around." }],
+      "expo-notifications"
+    ]
+  }
+}
