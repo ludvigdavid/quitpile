@@ -9,7 +9,8 @@ def data(path, width):
 x, y, w, h = [v * 200 for v in pig['front']]
 page = open('../tools/load.html').read()
 for k, v in {'pig': data('../assets/pig.png', 600), 'front': data('../assets/pig-front.png', 143), 'coin': data('../assets/money/coin.png', 96), 'place': f'left:{x:.2f}px;top:{y:.2f}px;width:{w:.2f}px;height:{h:.2f}px',
-             'name.woff2': 'data:font/woff2;base64,' + base64.b64encode(open('../assets/web/name.woff2', 'rb').read()).decode()}.items(): page = page.replace('{{' + k + '}}', v)
+             'app': f'./app.js?v={V}', 'name.woff2': 'data:font/woff2;base64,' + base64.b64encode(open('../assets/web/name.woff2', 'rb').read()).decode()}.items(): page = page.replace('{{' + k + '}}', v)
 html = open('index.html').read(); assert html.count('<div id="root">') == 1 and '{{' not in page
 early = f'<link rel="preload" as="script" href="./app.js?v={V}">' + ''.join(f'<link rel="preload" as="{"font" if f.endswith("ttf") else "image"}"{" crossorigin" if f.endswith("ttf") else ""} href="./files/{f}?v={V}">' for f in sorted(os.listdir('files')) if f.endswith(('ttf', 'webp')))
+tag = f'<script src="./app.js?v={V}" defer></script>'; assert html.count(tag) == 1; html = html.replace(tag, '')
 open('index.html', 'w').write(html.replace('</head>', early + '</head>').replace('<div id="root">', page + '<div id="root">'))

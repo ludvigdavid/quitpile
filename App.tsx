@@ -22,10 +22,12 @@ import { useMenu } from './src/ui/inset';
 import { type IconName } from './src/ui/parts';
 import { Loading } from './src/ui/Loading';
 import { Menu } from './src/ui/Menu';
+import { noMarking } from './src/ui/touch';
 import { C } from './src/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 feel.init();
+noMarking();
 
 export default function App() {
   return <SafeAreaProvider><StatusBar style="dark" /><Main /></SafeAreaProvider>;

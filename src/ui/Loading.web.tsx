@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const LEAST = 700, MOVE = 460; // ms. Shorter than LEAST it would only flash
+const MOVE = 700, LANDED = 0.82; // ms, and the part of a round (tools/load.html) after which the coin is in and the pig is still
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms)), frame = () => new Promise(requestAnimationFrame);
 const find = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 let gone = false;
@@ -9,10 +9,11 @@ let gone = false;
 const lift = async () => {
   const page = document.getElementById('load');
   if (!page) return;
-  await wait(LEAST - performance.now());
   const drawn = () => ['pig-back', 'pig-front'].every(id => find(id)?.querySelector('img'));
   for (let t = 0; t < 1500 && !drawn(); t += 30) await wait(30);
-  await frame(); await frame();
+  await wait(120); // let the phone finish drawing what is underneath
+  const drop = page.querySelector('.drop')?.getAnimations?.()[0], part = () => drop?.effect?.getComputedTiming().progress ?? 1;
+  for (const t = performance.now(); performance.now() - t < 4500 && part() < LANDED;) await frame(); // always a whole round
   const pig = page.querySelector<HTMLElement>('.pig')!, real = ['pig-back', 'pig-front'].map(find), to = real[0]?.getBoundingClientRect(), at = pig.getBoundingClientRect();
   page.classList.add('done');
   if (to && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

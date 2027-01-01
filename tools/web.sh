@@ -33,7 +33,7 @@ M
 # iOS 26 and later blur the top of a web page or Home Screen app, unless a solid, fixed bar covers the full width there. Its height goes with EDGE in src/ui/inset.ts
 sed -i 's#</head>#<style>html,body{background-color:\#FBF6F1}\#edge{position:fixed;top:0;left:0;right:0;z-index:10;height:calc(env(safe-area-inset-top, 0px) + 14px);background-color:\#FBF6F1}</style></head>#; s#<div id="root">#<div id="edge" aria-hidden="true"></div><div id="root">#' index.html
 # A held finger must not select text or open a menu
-sed -i 's#</head>#<style>body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}</style></head>#' index.html
+sed -i 's#</head>#<style>*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important}input,textarea{-webkit-user-select:text!important;user-select:text!important}</style></head>#' index.html
 echo "{ \"version\": \"$V\" }" > version.json
 # Loads the page again when a newer version is out: at start and when the app is opened again. Tries each version once.
 # window.newest is done when this is the newest, and never if the page is about to be replaced. Part of the page, so nothing waits for it.

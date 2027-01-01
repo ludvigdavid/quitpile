@@ -46,7 +46,7 @@ export const Press = ({ children, onPress, style, label, disabled, selected, id 
   );
 };
 export const Button = ({ text, onPress, quiet, disabled, id, style }: { text: string; onPress: () => void; quiet?: boolean; disabled?: boolean; id?: string; style?: StyleProp<ViewStyle> }) => (
-  <Press onPress={onPress} disabled={disabled} id={id} style={[s.button, quiet && { backgroundColor: C.blush }, disabled && { backgroundColor: C.line }, style]}>
+  <Press onPress={onPress} disabled={disabled} id={id} style={[s.button, quiet && { backgroundColor: C.card }, disabled && { backgroundColor: C.line }, style]}>
     <T size={18} w="heavy" color={disabled ? C.soft : quiet ? C.berry : '#fff'} center>{text}</T>
   </Press>
 );
@@ -126,7 +126,7 @@ export const s = StyleSheet.create({
   button: { height: 62, borderRadius: 31, backgroundColor: C.berry, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
   card: { backgroundColor: C.card, borderRadius: 26, padding: 20, gap: 12 },
   sheet: { backgroundColor: C.bg, borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 24, gap: 18, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  round: { width: 58, height: 58, borderRadius: 29, backgroundColor: C.blush, alignItems: 'center', justifyContent: 'center' },
+  round: { width: 58, height: 58, borderRadius: 29, backgroundColor: C.rose, alignItems: 'center', justifyContent: 'center' },
   big: { fontFamily: F.heavy, fontSize: 46, color: C.ink, textAlign: 'center', padding: 6, borderRadius: 20, backgroundColor: C.card, ...noOutline },
   chip: { minWidth: 52, height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
 });

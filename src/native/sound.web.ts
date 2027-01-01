@@ -16,7 +16,7 @@ export const initSound = () => {
     if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; } // Safari pauses it in the background
     try { ctx = new AudioContext(); ctx.resume().catch(() => {}); } catch { /* no sound */ }
   };
-  for (const e of ['pointerdown', 'pointerup']) document.addEventListener(e, begin); // an iPhone counts only the lifted finger
+  for (const e of ['pointerdown', 'pointerup', 'touchend']) document.addEventListener(e, begin); // an iPhone counts only the lifted finger
 };
 export const play = (name: Sound, volume: number) => {
   const b = buffers[name];
