@@ -1,5 +1,5 @@
 // All rules about days and money. Days are local dates written YYYY-MM-DD, so they compare and sort as text.
-export type Status = 'free' | 'slip';
+export type Status = 'free'; // a day is smoke-free or simply left empty
 export type Habit = { from: string; perDay: number; packPrice: number; perPack: number };
 export type Goal = { name: string; amount: number };
 /** For testing. The extra coins are shown on Home but never count as savings. */
@@ -42,24 +42,15 @@ export const coinSteps = (from: number, to: number, cur: string, most = 90): num
 };
 export const notSmoked = (s: Save, today: string) => freeDays(s, today).reduce((a, d) => a + habitOn(s, d).perDay, 0);
 
-/** Past days without an answer. They neither break nor lengthen the streak; the app asks about them. */
-export const unanswered = (s: Save, today: string) => {
-  const out: string[] = [];
-  for (let d = s.quitDate; d < today; d = addDays(d, 1)) if (!s.days[d]) out.push(d);
-  return out;
-};
-/** Smoke-free days since the last slip. */
+/** Smoke-free days in a row up to today. Today doesn't count against it before the day is over; an empty day before that ends it. */
 export const streak = (s: Save, today: string) => {
   let n = 0;
-  for (let d = today; d >= s.quitDate && s.days[d] !== 'slip'; d = addDays(d, -1)) if (s.days[d] === 'free') n++;
+  for (let d = s.days[today] ? today : addDays(today, -1); d >= s.quitDate && s.days[d]; d = addDays(d, -1)) n++;
   return n;
 };
 export const bestStreak = (s: Save, today: string) => {
   let n = 0, best = 0;
-  for (let d = s.quitDate; d <= today; d = addDays(d, 1)) {
-    if (s.days[d] === 'free') best = Math.max(best, ++n);
-    else if (s.days[d] === 'slip') n = 0;
-  }
+  for (let d = s.quitDate; d <= today; d = addDays(d, 1)) { n = s.days[d] ? n + 1 : 0; best = Math.max(best, n); }
   return best;
 };
 
@@ -97,7 +88,8 @@ export const start = (a: Answers, today: string): Save => {
 export const upgrade = (raw: unknown): Save | null => {
   const s = raw as Save | null;
   if (!s || s.v !== 1 || !s.quitDate || !Array.isArray(s.habits) || !s.habits.length) return null;
-  return { ...s, days: s.days ?? {}, goal: s.goal ?? null, currency: s.currency ?? 'kr', reminder: s.reminder ?? { on: false, hour: 20, minute: 0 }, sound: s.sound ?? true, haptics: s.haptics ?? true };
+  const days = Object.fromEntries(Object.entries(s.days ?? {}).filter(([, v]) => v === 'free')) as Save['days']; // before 0.6.0 a day could also be a slip
+  return { ...s, days, goal: s.goal ?? null, currency: s.currency ?? 'kr', reminder: s.reminder ?? { on: false, hour: 20, minute: 0 }, sound: s.sound ?? true, haptics: s.haptics ?? true };
 };
 
 /** When to remind: each coming day that isn't answered yet. */

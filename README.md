@@ -7,4 +7,4 @@ Quit smoking and watch the money you save. Every krona you don't spend on cigare
 - Money pictures and sounds are generated: `node tools/sprites.mjs`, `python3 tools/sounds.py`.
 - TestFlight: Actions > "iPhone app" > Run workflow. Needs the secrets APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8.
 
-Rules: a slip resets the streak but never the money. A new price counts from that day on. Unanswered days are asked about and don't break the streak.
+Rules: today is smoke-free when you hold the button, otherwise it stays empty. An empty day ends the streak but never takes money, and can be filled in later. A new price counts from that day on.
