@@ -42,11 +42,12 @@ export const Home = ({ save, today, active, width, height, setDay, setBeta, open
 
   return (
     <View style={{ width, height }}>
-      <Bank ref={bank} width={width} height={height} top={inset.top + 6 + WEEK + NUMBERS + (save.goal ? 16 : 6)} floor={floor} active={active} sound={save.sound} haptics={save.haptics} full={total > 0} disc={plain} onValue={(v, last, gap) => { if (last) clearTimeout(late.current); show(v, gap > 190 ? 150 : 0); }} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: inset.top + 6 }} pointerEvents="box-none">
         <Week days={save.days} from={save.quitDate} today={today} width={width} onFill={fill} onOpen={openCalendar} />
         <Numbers ref={numbers} start={shown.current} longest={total} days={wait > 0 ? wait : days} label={`${(wait > 0 ? wait : days) === 1 ? 'day' : 'days'} ${wait > 0 ? 'to go' : 'in a row'}`} width={width} currency={save.currency} goal={save.goal} test={beta?.coins ?? 0} light={!plain} />
       </View>
+      {/* After the numbers, so the coins fall in front of them */}
+      <Bank ref={bank} width={width} height={height} top={inset.top + 6 + WEEK + NUMBERS + (save.goal ? 16 : 6)} floor={floor} active={active} sound={save.sound} haptics={save.haptics} full={total > 0} disc={plain} onValue={(v, last, gap) => { if (last) clearTimeout(late.current); show(v, gap > 190 ? 150 : 0); }} />
 
       <View style={{ position: 'absolute', left: 22, right: 22, top: floor + 8 }}>
         {wait > 0 ? <Calm light={!plain} text={`Starts ${shortDate(save.quitDate)}`} note={`${wait} ${wait === 1 ? 'day' : 'days'} to go`} />

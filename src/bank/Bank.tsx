@@ -58,7 +58,7 @@ export const Bank = forwardRef<BankHandle, Props>(function Bank({ width, height,
     { rotate: shake.interpolate({ inputRange: [0, 0.12, 0.3, 0.48, 0.66, 0.84, 1], outputRange: ['0deg', '-4deg', '3.6deg', '-2.6deg', '1.6deg', '-0.7deg', '0deg'] }) },
     { scaleX: press.interpolate({ inputRange: [-1, 1], outputRange: [0.988, 1.012] }) }, { scaleY: press.interpolate({ inputRange: [-1, 1], outputRange: [1.02, 0.98] }) },
   ] };
-  const [fx, fy, fw, fh] = pig.front.map(v => v * w), disc = Math.min(width * 0.98, room * 1.02);
+  const [fx, fy, fw, fh] = pig.front.map(v => v * w), disc = Math.min(width * 0.98, room * 0.98);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {circle ? <View pointerEvents="none" style={{ position: 'absolute', left: (width - disc) / 2, top: y + h * 0.5 - disc / 2, width: disc, height: disc, borderRadius: disc / 2, backgroundColor: C.blush }} /> : null}

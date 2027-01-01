@@ -9,9 +9,10 @@ sed -i 's#"/assets/#"./assets/#g' _expo/static/js/web/*.js
 sed -i 's#</title>#</title><meta name="claude:search" content="Quitpile, a quit smoking app shown as a phone preview. Check in each smoke-free day and one coin per krona saved drops into a ceramic piggy bank. Has a setup wizard, calendar, savings goal and settings. Warm off-white, blush and berry, with gold coins.">#' index.html
 # Short, steady file names, so a new preview replaces the old files
 mv _expo/static/js/web/index-*.js app.js && rm -r _expo metadata.json && sed -i 's#\./_expo/static/js/web/index-[a-z0-9]*\.js#./app.js#' index.html
-mkdir files && while read -r f; do n=$(basename "$f" | sed -E 's/\.[0-9a-f]{32}\././'); mv "$f" "files/$n"; sed -i "s#\./$f#./files/$n#g" app.js; done < <(find assets -type f) && rm -r assets
-# What the website needs: home screen icon, and a check for a newer version so an old one doesn't stick on the phone
 V=$(node -p "require('../package.json').version")
+# The version is part of every address. Otherwise a phone can mix new code with an old picture it has kept (broken coins in 0.5.1 to 0.7.0)
+mkdir files && while read -r f; do n=$(basename "$f" | sed -E 's/\.[0-9a-f]{32}\././'); mv "$f" "files/$n"; sed -i "s#\./$f#./files/$n?v=$V#g" app.js; done < <(find assets -type f) && rm -r assets
+# What the website needs: home screen icon, and a check for a newer version so an old one doesn't stick on the phone
 python3 - <<'P'
 from PIL import Image
 i = Image.open('../assets/icon.png').convert('RGB')
