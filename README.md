@@ -1,10 +1,8 @@
 # Quitpile
 
-Quit smoking and watch the money you save. Every krona you don't spend on cigarettes is a coin in the piggy bank.
+Your time without smoking in large letters, counting up. Scroll down for your lungs, your money and a calendar of smoke-free days.
 
-- iPhone app made with Expo (SDK 58), Skia for drawing the coins. Everything is stored on the phone, no accounts.
+- iPhone app made with Expo (SDK 58). Everything is stored on the phone, no accounts.
 - `npm install`, then `npm run check` (types and tests) and `npm run web:build` (preview in `dist/`).
-- Money pictures and sounds are generated: `node tools/sprites.mjs`, `python3 tools/sounds.py`.
+- What it says about the lungs comes from the World Health Organization, the CDC, the US Surgeon General, the NHS and published studies, listed in `src/engine/lungs.ts`. It is not medical advice.
 - TestFlight: Actions > "iPhone app" > Run workflow. Needs the secrets APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8.
-
-Rules: today is smoke-free when you hold the button, otherwise it stays empty. An empty day ends the streak but never takes money, and can be filled in later. A new price counts from that day on.

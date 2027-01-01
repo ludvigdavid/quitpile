@@ -1,32 +1,29 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { key, upgrade, type Save } from './engine/savings';
-import { planReminders } from './native/reminders';
+import { upgrade, type Save } from './engine/time';
 
-const KEY = 'quitpile';
-/** Today's date, also after midnight or when the app comes back from the background. */
-export const useToday = () => {
-  const [today, set] = useState(() => key(new Date()));
+const KEY = 'quitpile', OLD = 'quitpile-piggy'; // OLD: a piggy bank save as it was, in case that version is wanted again
+/** The time now, every second while the app is open. */
+export const useNow = () => {
+  const [now, set] = useState(Date.now);
   useEffect(() => {
-    const look = () => set(key(new Date()));
-    const id = setInterval(look, 30000), sub = AppState.addEventListener('change', look);
-    return () => { clearInterval(id); sub.remove(); };
+    let id: ReturnType<typeof setTimeout>;
+    const tick = () => { clearTimeout(id); set(Date.now()); id = setTimeout(tick, 1000); };
+    tick(); const sub = AppState.addEventListener('change', s => { if (s === 'active') tick(); });
+    return () => { clearTimeout(id); sub.remove(); };
   }, []);
-  return today;
+  return now;
 };
-export const useSave = (today: string) => {
+export const useSave = () => {
   const [save, set] = useState<Save | null | undefined>(undefined); // undefined while loading
-  const loaded = useRef(false);
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then(t => set(t ? upgrade(JSON.parse(t)) : null)).catch(() => set(null));
+    (async () => {
+      const t = await AsyncStorage.getItem(KEY), raw = t ? JSON.parse(t) : null, s = upgrade(raw);
+      if (raw?.v === 1) { await AsyncStorage.setItem(OLD, t!); if (s) await AsyncStorage.setItem(KEY, JSON.stringify(s)); }
+      set(s);
+    })().catch(() => set(null));
   }, []);
-  useEffect(() => {
-    if (save === undefined) return;
-    if (loaded.current) (save ? AsyncStorage.setItem(KEY, JSON.stringify(save)) : AsyncStorage.removeItem(KEY)).catch(() => {});
-    loaded.current = true;
-    planReminders(save, today);
-  }, [save, today]);
-  const update = useCallback((f: (s: Save) => Save) => set(s => (s ? f(s) : s)), []);
-  return { save, set, update };
+  const put = useCallback((s: Save | null) => { set(s); (s ? AsyncStorage.setItem(KEY, JSON.stringify(s)) : AsyncStorage.removeItem(KEY)).catch(() => {}); }, []);
+  return [save, put] as const;
 };

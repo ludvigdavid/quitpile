@@ -1,0 +1,18 @@
+// What usually happens to the lungs after quitting. Every statement was checked against the source named with it on 2027-01-01; common claims without a good
+// source are left out on purpose ("breathing is easier after 72 hours", "lung function up by 10 %", "the cilia grow back"). Don't add one without a source.
+export type Source = { text: string; url: string };
+export type Step = { /** Days after quitting when it begins. */ day: number; when: string; text: string; source: Source };
+const WHO = 'https://www.who.int/news-room/q-a-detail/health-benefits-of-smoking-cessation';
+export const STEPS: Step[] = [
+  { day: 0, when: 'The first 12 hours', text: 'The carbon monoxide from smoking is leaving your blood.', source: { text: 'World Health Organization: after 12 hours the level in the blood has dropped to normal.', url: WHO } },
+  { day: 0.5, when: 'The first weeks', text: 'You may cough more than before. It usually passes.', source: { text: 'In a study of 174 people who quit, coughing rose during the first week (Ussher and others, 2003). The NHS also describes extra coughing as short-term.', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC1759110' } },
+  { day: 14, when: '2 to 12 weeks', text: 'Your lungs usually begin to work better.', source: { text: 'World Health Organization: lung function increases 2 to 12 weeks after quitting.', url: WHO } },
+  { day: 30, when: '1 to 12 months', text: 'Coughing and shortness of breath usually ease.', source: { text: 'CDC, the US health agency: 1 to 12 months after quitting. The World Health Organization says 1 to 9 months.', url: 'https://www.cdc.gov/tobacco/about/benefits-of-quitting.html' } },
+  { day: 365, when: 'After a year', text: 'Lungs age more slowly than if you had kept smoking.', source: { text: 'The Lung Health Study followed smokers with early lung disease. A year after quitting their lung function was about 2 % better, and after that it fell half as fast as in those who kept smoking (Scanlon and others, 2000). Among almost 20 000 adults in the US, lung function also fell more slowly in those who had quit (Oelsner and others, 2020).', url: 'https://www.ipcrg.org/node/705' } },
+  { day: 1826, when: 'After 5 years', text: 'The risk of lung cancer is clearly lower than if you had kept smoking.', source: { text: 'Among people who had smoked heavily, the risk was 39 % lower within five years. It stays higher than for someone who never smoked (Framingham Heart Study, Tindle and others, 2018).', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6235683' } },
+  { day: 3652, when: '10 to 15 years', text: 'The risk of lung cancer is about half of what it would have been.', source: { text: 'US Surgeon General, 2020: about half the risk of someone who keeps smoking, 10 to 15 years after quitting.', url: 'https://www.cdc.gov/tobacco/sgr/2020-smoking-cessation/pdfs/2020-cessation-sgr-chapter-4-508c.pdf' } },
+];
+export const HEALS: { text: string; source: Source } = { text: 'Some damage, as in the lung disease COPD, can\'t be cured. Even then, quitting is what helps most.', source: { text: 'NHS: there is no cure for COPD, and quitting smoking is the main thing you can do to improve it.', url: 'https://www.nhs.uk/conditions/chronic-obstructive-pulmonary-disease-copd/' } };
+export const AGAIN: { text: string; source: Source } = { text: 'Your earlier time without smoking still counts.', source: { text: 'In the Lung Health Study, people who quit for a time and started again lost lung function more slowly than those who smoked all along (Murray and others, 1998).', url: 'https://doi.org/10.1016/S0895-4356(98)00120-6' } };
+/** How many steps have begun. */
+export const reached = (ms: number) => STEPS.filter(s => ms >= s.day * 864e5).length;

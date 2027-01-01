@@ -1,25 +1,18 @@
 <style>
 @font-face{font-family:Name;src:url({{name.woff2}})}
-#load{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;font-family:Name,ui-rounded,sans-serif;color:#3D2431}
-#load:before{content:"";position:absolute;inset:0;background:#FBF6F1;will-change:opacity;transition:opacity .6s ease}
-#load .pig{position:relative;width:200px;height:175px;will-change:transform;transition:transform .7s cubic-bezier(.45,0,.15,1)}
-#load .body{position:absolute;inset:0;transform-origin:50% 92%;will-change:transform;animation:press 2s linear infinite}
-#load img{position:absolute;display:block}
-#load .drop{position:absolute;left:80.9px;top:18px;width:31px;height:31px;will-change:transform;animation:drop 2s linear infinite}
-#load .coin{width:31px;height:31px;will-change:transform;animation:turn 2s linear infinite}
-#load .name{position:absolute;top:calc(50% + 104px);font-size:30px;will-change:opacity;transition:opacity .3s}
-#load button{position:absolute;bottom:12%;border:0;background:none;padding:14px;font:15px ui-rounded,-apple-system,sans-serif;color:#6F505C;visibility:hidden;animation:slow 0s 9s forwards}
-#load.done{pointer-events:none}#load.done:before,#load.done .name,#load.done button{opacity:0}#load.done .drop{visibility:hidden}#load.done .body{animation:none}
-@keyframes drop{0%{transform:translateY(-56vh) scale(1);animation-timing-function:cubic-bezier(.35,0,.8,.75)}44%{transform:translateY(-14px) scale(1);animation-timing-function:ease-in}52%,to{transform:translateY(17px) scale(.88)}}
-@keyframes turn{0%{transform:rotateY(-360deg);animation-timing-function:ease-out}42%,to{transform:rotateY(0deg)}}
-@keyframes press{0%,50%{transform:scale(1,1);animation-timing-function:ease-out}56%{transform:scale(1.035,.94);animation-timing-function:ease-in-out}64%{transform:scale(.98,1.035);animation-timing-function:ease-in-out}72%{transform:scale(1.01,.985);animation-timing-function:ease-in-out}80%,to{transform:scale(1,1)}}
+#load{position:fixed;inset:0;z-index:20;overflow:hidden;background:var(--a,#A3294F);color:var(--t,#FFF4F0);transition:opacity .34s ease;will-change:opacity}
+#load div{position:absolute;left:0;right:0;top:40%;text-align:center;font:54px Name,ui-rounded,sans-serif;letter-spacing:-1px}
+#load svg{position:absolute;left:0;width:100%;height:30%;will-change:transform;animation:rise 1.4s cubic-bezier(.3,0,.2,1) both}
+#load svg+svg{animation-delay:.08s}
+#load button{position:absolute;left:0;right:0;top:58%;border:0;background:none;padding:14px;font:16px ui-rounded,-apple-system,sans-serif;color:inherit;visibility:hidden;animation:slow 0s 9s forwards}
+#load.done{opacity:0;pointer-events:none}
+@keyframes rise{from{transform:translateY(110%)}to{transform:none}}
 @keyframes slow{to{visibility:visible}}
-@media (prefers-reduced-motion:reduce){#load .drop{display:none}#load .body{animation:none}}
+@media (prefers-reduced-motion:reduce){#load svg{animation:none}}
 </style>
-<div id="load" role="status" aria-label="Quitpile is loading"><div class="pig"><div class="body"><img alt="" src="{{pig}}" style="inset:0;width:200px;height:175px"><div class="drop"><img alt="" class="coin" src="{{coin}}"></div><img alt="" src="{{front}}" style="{{place}}"></div></div><div class="name">Quitpile</div><button onclick="location.reload()">Slow connection. Tap to try again.</button></div>
+<script>try { const l = localStorage.getItem('quitpile-look')?.split(','); if (l?.length === 5) { l.forEach((c, i) => document.documentElement.style.setProperty('--' + 'abcpt'[i], c)); document.documentElement.style.backgroundColor = document.body.style.backgroundColor = l[0]; document.getElementById('edge').style.backgroundColor = l[0]; } } catch {}</script>
+<div id="load" role="status" aria-label="Quitpile is loading"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="top:79%"><path d="M0 4Q25-4 50 4T100 4V100H0Z" style="fill:var(--b,#EDBFBE)"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="top:89%"><path d="M0 4Q25 12 50 4T100 4V100H0Z" style="fill:var(--c,#F8E3DF)"/></svg><div>Quitpile</div><button onclick="location.reload()">Slow connection. Tap to try again.</button></div>
 <script>
-// The app starts once this page has been drawn and its animation is running by itself, or it would stand still while the phone reads the code.
-(() => { let begun = false; const go = () => { if (begun) return; begun = true; const s = document.createElement('script'); s.src = '{{app}}'; document.body.append(s); };
-  const pics = [...document.querySelectorAll('#load img')].map(i => i.decode().catch(() => {}));
-  Promise.all(pics).then(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 60)))); setTimeout(go, 1000); })();
+// The app starts once this page has been drawn and its waves are moving by themselves, or they would stand still while the phone reads the code.
+requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const s = document.createElement('script'); s.src = '{{app}}'; document.body.append(s); }, 60)));
 </script>

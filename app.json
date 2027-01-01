@@ -2,11 +2,11 @@
   "expo": {
     "name": "Quitpile",
     "slug": "quitpile",
-    "version": "0.8.1",
+    "version": "0.9.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FBF6F1",
+    "backgroundColor": "#A3294F",
     "ios": {
       "bundleIdentifier": "se.quitpile.app",
       "supportsTablet": false,
@@ -23,25 +23,15 @@
       "output": "single"
     },
     "plugins": [
-      "./plugins/no-push",
       [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 200,
-          "backgroundColor": "#FBF6F1"
+          "imageWidth": 300,
+          "backgroundColor": "#A3294F"
         }
       ],
-      "expo-font",
-      [
-        "expo-audio",
-        {
-          "microphonePermission": false,
-          "enableBackgroundPlayback": false,
-          "enableBackgroundRecording": false
-        }
-      ],
-      "expo-notifications"
+      "expo-font"
     ]
   }
 }
