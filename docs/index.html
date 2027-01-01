@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Quitpile</title><meta name="claude:search" content="Quitpile, a quit smoking app. Shows how long you have been smoke-free in letters that fill the screen: years, months, weeks and days, and hours and minutes on the first day. Berry, rose and blush waves.">
+    <title>Quitpile</title><meta name="claude:search" content="Quitpile, a quit smoking app. Counts your smoke-free years, months, weeks and days, with money saved, health steps, statistics and a calendar. White cells and one accent color.">
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* These styles make the body full-height */
@@ -23,7 +23,7 @@
         flex: 1;
       }
     </style>
-  <link rel="icon" href="./favicon.ico"/><style>html,body{background-color:#A3294F}#edge{position:fixed;top:0;left:0;right:0;z-index:10;overflow:hidden;height:calc(env(safe-area-inset-top, 0px) + 14px);background-color:#A3294F}</style><style>*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important}input,textarea{-webkit-user-select:text!important;user-select:text!important}</style><link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.10.1"><link rel="manifest" href="./manifest.json"><meta name="theme-color" content="#A3294F"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quitpile"><script data-version="0.10.1">(() => {
+  <link rel="icon" href="./favicon.ico"/><style>html,body{background-color:#FFFFFF}#edge{position:fixed;top:0;left:0;right:0;z-index:10;height:calc(env(safe-area-inset-top, 0px) + 14px);background-color:#FFFFFF}#edge::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:linear-gradient(#FFFFFF,rgba(255,255,255,0))}</style><style>*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important}input,textarea{-webkit-user-select:text!important;user-select:text!important}</style><link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.11.0"><link rel="manifest" href="./manifest.json"><meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quitpile"><script data-version="0.11.0">(() => {
   if (!/\.github\.io$/.test(location.hostname)) return;
   const mine = document.currentScript.dataset.version;
   const look = async () => {
@@ -38,29 +38,33 @@
   window.newest = Promise.race([look(), new Promise(r => setTimeout(r, 2500))]);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 })();
-</script><link rel="preload" as="script" href="./app.js?v=0.10.1"><link rel="preload" as="font" crossorigin href="./files/Nunito_700Bold.ttf?v=0.10.1"><link rel="preload" as="font" crossorigin href="./files/Nunito_900Black.ttf?v=0.10.1"></head>
+</script><link rel="preload" as="script" href="./app.js?v=0.11.0"><link rel="preload" as="font" crossorigin href="./files/Outfit_500Medium.ttf?v=0.11.0"><link rel="preload" as="font" crossorigin href="./files/Outfit_800ExtraBold.ttf?v=0.11.0"></head>
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="edge" aria-hidden="true"></div><style>
-@font-face{font-family:Name;src:url(data:font/woff2;base64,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)}
-#load{position:fixed;inset:0;z-index:20;overflow:hidden;background:var(--a,#A3294F);color:var(--t,#FFF4F0);transition:opacity .34s ease;will-change:opacity}
-#load div{position:absolute;left:0;right:0;top:40%;text-align:center;font:54px Name,ui-rounded,sans-serif;letter-spacing:-1px}
-#load svg{position:absolute;left:0;width:100%;height:30%;will-change:transform;animation:rise 1.4s cubic-bezier(.3,0,.2,1) both}
-#load svg+svg{animation-delay:.08s}
-#load button{position:absolute;left:0;right:0;top:58%;border:0;background:none;padding:14px;font:16px ui-rounded,-apple-system,sans-serif;color:inherit;visibility:hidden;animation:slow 0s 9s forwards}
+@font-face{font-family:Name;src:url(data:font/woff2;base64,d09GMgABAAAAAAUIABAAAAAACtwAAASrAAEZmgAAAAAAAAAAAAAAAAAAAAAAAAAAGjQbgTYcVgZgP1NUQVQqAFwRCAqEcIN4ATYCJAMkCxQABCAFiE4HIAwHGzgJEVWkW1F8dcAb4p/qCdo6IhAgDTuq8FO1VCxgoEvjdd7vX3NE1Fj/9uzuEX4MALHM6bgoQPtl0EfGAmD5VNw7A8bZbS9ISUZpiw8u2hYyLRlxmfAXsXCX9vpIqli6Zqf3PwBsygC4OjRNbSI7E41YQMMRKa1c0qk2awW0ezBA6V87eH788Z86QUjwVWvK3qFEVzO21c+v/07BGHsiip6IIKLoirGIvmiSRxAM7eto5VxLe3dMHw1JT8RUg/V/QR6JSE1EH0E0RV/0FRdquN69mh4ArN9L/EdzuXL9Fh2FE+/q6Tu8TVRFRdHraWkn0NW2LvhoTFQIsfli6Yhl+eVoAj+33EG2pw7lJeIbuMSdJ7fj6Eio+EP59/kL8bGrPFf/2fjRflLIEci/5Rh7Glw/YrP9OrsqL0RFpxOCIpBB3RMUVGxWBZs1F2K67c9e5T4PedSTnluLiHn2m9yAXt06tBZ3X5G1ZogBWGKOj8D/QANUUUR1j9ncWPcnp2+LHnMj39IC1121LxUnJa+cUd0zx+op47pIr4jQOpk7JS+ffTWsjVo9f/qlXuzJvEVW3dx3Eu5xH1zYUFHW5kzz56MLLw+5butpRDYqt9c+uKpHN/fe6m5EMVoo/tnuGXr0JJ7qzrEK115HvKVuc9bVzHwJM2WZXjeI3E+YWC6DbFRWPcOxZrcvNpRNcc/c27vGK/QPNVr3h2lXOjpqlUeE1WheLVI078NUiFrPjAiv1vxL6SqXsFBn5/44fS81pQAjRV47TSsBBT1v1eLNGyrz2Uta8+OgoWuBsVWana1FarapvW2qoXGiFdPh58wQdAzxMmVq9z7hvf57dvCGwf7iUd6+vtqRMjj639lvEJFSl5bSkJKRkJIWxzHfzuS6wRFXiOh6kjwdHcWVrOKM9dNsbfRT40xijtbk8WdwZzp7BQms5wsI5K3z77LmvjR/HM9/MLPIc0NLZQuWQ4tYTf1QI74Zvs2/u2y7ign2XWfqhYwpppoOX26K3f0DXlwhyE6vf+nbv4Pp1P+oa/0Hfvj+zw3gl5O3yf4X/YXNzibboKuAQLhp9pyG8vs1AFEd4qC8gzOqml2LrGXYHB52xxQ/HJNeDMv+9i+vhoKBDzF1mS7ooVTB0k+qtAF2gACxpx1QTH0C1fG+6m1K6Dg59NC1Zyyhb55IGNg3mTByeHphbP+cwSR7hwRTx1dmmBvX82FhWV17dvpoTmzCvfQMXuqesD5aJRMPjVqjDk8ylu5+G7xQHu4s/1MUaEeaVQlbBznYmV67QbUqle79YVmJeFNFD1Isf1x5zlvv8ts40NnBWxzzOn4gGdZo65V6rTYUFuVwiWYg7EvcOrV4P+T5UnjW/z33Wav0K43uN16xke1P73ezB44v/u4M80DbE65VjPvaWAHw+qMmgcIWUn2sHI4nk2FWABUXH39K1EMpLljUxz5ihBiBRR+BTpJpI1yxoxiWLiYLno/44/kVJxrt1OP7rzDYUvNrRhXemi+u2NLDcIdqjcs1wZ4tBOig0b0w2w+AROSia9dqrlDFIbUVdrWSwCnMr0zrKGgWBF7pF7NmK2H//Rq5a/mveLc1AAAAAA==)}
+#load{position:fixed;inset:0;z-index:20;background:#fff;color:#1A1F27;--a:#0A8558;transition:opacity .34s ease;will-change:opacity}
+#load>div{position:absolute;left:0;right:0;top:36%;text-align:center}
+#load svg{display:block;width:108px;height:108px;margin:0 auto 20px;overflow:visible}
+#load g{transform-box:fill-box;transform-origin:center;animation:cell .5s cubic-bezier(.3,1.5,.5,1) both;will-change:transform,opacity}
+#load g:nth-child(2){animation-delay:.14s}#load g:nth-child(3){animation-delay:.28s}#load g:nth-child(4){animation-delay:.42s}
+#load rect{fill:var(--a)}#load .tick{transform-box:fill-box;transform-origin:center;animation:cell .45s .86s cubic-bezier(.3,1.9,.5,1) both}
+#load b{font:38px Name,ui-rounded,sans-serif;letter-spacing:-.5px;display:block;animation:name .5s .5s ease-out both}
+#load button{position:absolute;left:0;right:0;top:64%;border:0;background:none;padding:14px;font:16px ui-rounded,-apple-system,sans-serif;color:#667080;visibility:hidden;animation:slow 0s 9s forwards}
 #load.done{opacity:0;pointer-events:none}
-@keyframes rise{from{transform:translateY(110%)}to{transform:none}}
+@keyframes cell{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes name{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 @keyframes slow{to{visibility:visible}}
-@media (prefers-reduced-motion:reduce){#load svg{animation:none}}
+@media (prefers-reduced-motion:reduce){#load g,#load .tick,#load b{animation:none}}
 </style>
-<script>try { const l = localStorage.getItem('quitpile-look')?.split(','); if (l?.length === 5) { l.forEach((c, i) => document.documentElement.style.setProperty('--' + 'abcpt'[i], c)); document.documentElement.style.backgroundColor = document.body.style.backgroundColor = l[0]; document.getElementById('edge').style.backgroundColor = l[0]; } } catch {}</script>
-<div id="load" role="status" aria-label="Quitpile is loading"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="top:79%"><path d="M0 4Q25-4 50 4T100 4V100H0Z" style="fill:var(--b,#EDBFBE)"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="top:89%"><path d="M0 4Q25 12 50 4T100 4V100H0Z" style="fill:var(--c,#F8E3DF)"/></svg><div>Quitpile</div><button onclick="location.reload()">Slow connection. Tap to try again.</button></div>
+<div id="load" role="status" aria-label="Quitpile is loading"><div><svg viewBox="0 0 100 100"><g><rect x="6" y="6" width="41" height="41" rx="13" opacity=".3"/></g><g><rect x="53" y="6" width="41" height="41" rx="13" opacity=".55"/></g><g><rect x="6" y="53" width="41" height="41" rx="13" opacity=".78"/></g><g><rect x="53" y="53" width="41" height="41" rx="13"/></g><path class="tick" d="M63.500 74.500L70.500 81.500L84 67" stroke="#fff" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><b>Quitpile</b></div><button onclick="location.reload()">Slow connection. Tap to try again.</button></div>
+<script>try { const a = localStorage.getItem('quitpile-accent'); if (/^#[0-9A-Fa-f]{6}$/.test(a)) document.getElementById('load').style.setProperty('--a', a); } catch {}</script>
 <script>
-// The app starts once this page has been drawn and its waves are moving by themselves, or they would stand still while the phone reads the code.
-requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const s = document.createElement('script'); s.src = './app.js?v=0.10.1'; document.body.append(s); }, 60)));
+// The app starts once this page has been drawn and moves by itself, or it would stand still while the phone reads the code.
+requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const s = document.createElement('script'); s.src = './app.js?v=0.11.0'; document.body.append(s); }, 60)));
 </script>
 <div id="root"></div>
   

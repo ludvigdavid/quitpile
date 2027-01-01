@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useInset } from './inset';
-import Svg, { Path } from 'react-native-svg';
 import { useTaste } from './taste';
 import { C } from './theme';
 
@@ -49,39 +48,27 @@ export const Press = ({ children, onPress, style, label, disabled, selected, id 
     </Pressable>
   );
 };
-export const Button = ({ text, onPress, disabled, id, color = C.berry, on = '#fff' }: { color?: string; on?: string; text: string; onPress: () => void; disabled?: boolean; id?: string }) => (
-  <Press onPress={onPress} disabled={disabled} id={id} style={[s.button, { backgroundColor: color }, disabled && { backgroundColor: C.line }]}>
-    <T size={18} w="heavy" color={disabled ? C.soft : on} center>{text}</T>
+export const Button = ({ text, onPress, disabled, id }: { text: string; onPress: () => void; disabled?: boolean; id?: string }) => (
+  <Press onPress={onPress} disabled={disabled} id={id} style={[s.button, { backgroundColor: useTaste().accent }, disabled && { backgroundColor: C.line }]}>
+    <T size={17} w="heavy" color={disabled ? C.soft : '#fff'} center>{text}</T>
   </Press>
 );
 export const Link = ({ text, onPress, id }: { text: string; onPress: () => void; id?: string }) => (
-  <Pressable onPress={onPress} testID={id} accessibilityRole="button" hitSlop={8} style={{ paddingVertical: 10, paddingHorizontal: 14, alignSelf: 'center' }}><T size={17} w="heavy" color={C.berry}>{text}</T></Pressable>
+  <Pressable onPress={onPress} testID={id} accessibilityRole="button" hitSlop={8} style={{ paddingVertical: 10, paddingHorizontal: 14, alignSelf: 'center' }}><T size={17} w="heavy" color={useTaste().accent}>{text}</T></Pressable>
 );
-export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[s.card, style]}>{children}</View>;
 export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) => {
   const i = useInset();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(61,36,49,.35)' }]} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,27,40,.35)' }]} onPress={onClose} accessibilityLabel="Close" />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" bounces={false} style={[s.sheet, { maxHeight: useWindowDimensions().height * 0.94 }]} contentContainerStyle={{ padding: 22, paddingBottom: i.bottom + 20, gap: 16 }}><T size={26} w="heavy">{title}</T>{children}</ScrollView></KeyboardAvoidingView>
       </View>
     </Modal>
   );
 };
 
-const PATHS = {
-  gear: `M${Array.from({ length: 32 }, (_, i) => { const a = ((i - 1.5) * Math.PI) / 16, r = i % 4 === 1 || i % 4 === 2 ? 10.3 : 7.7; return `${(12 + r * Math.sin(a)).toFixed(2)} ${(12 - r * Math.cos(a)).toFixed(2)}`; }).join('L')}ZM15.200 12a3.200 3.200 0 1 1-6.400 0a3.200 3.200 0 1 1 6.400 0Z`,
-  down: 'M5.500 9.500 12 16l6.500-6.500', check: 'M5 12.500 10 17.500 19.500 7',
-  left: 'M14.500 5.500 8 12l6.500 6.500', right: 'M9.500 5.500 16 12l-6.500 6.500',
-};
-export type IconName = keyof typeof PATHS;
-export const Icon = ({ name, color = C.ink, size = 26, width = 2 }: { name: IconName; color?: string; size?: number; width?: number }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none"><Path d={PATHS[name]} stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" /></Svg>
-);
-
 export const s = StyleSheet.create({
-  button: { height: 62, borderRadius: 31, backgroundColor: C.berry, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
-  card: { backgroundColor: C.card, borderRadius: 26, padding: 20, gap: 12 },
-  sheet: { backgroundColor: C.bg, borderTopLeftRadius: 30, borderTopRightRadius: 30, flexGrow: 0, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  button: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
+  sheet: { backgroundColor: C.page, borderTopLeftRadius: 30, borderTopRightRadius: 30, flexGrow: 0, width: '100%', maxWidth: 480, alignSelf: 'center' },
 });

@@ -14,6 +14,7 @@ import { Outfit_600SemiBold } from '@expo-google-fonts/outfit/600SemiBold';
 import { Outfit_800ExtraBold } from '@expo-google-fonts/outfit/800ExtraBold';
 import { loadAsync } from 'expo-font';
 import { createContext, useContext } from 'react';
+import { accentOf, mix } from './theme';
 
 const FILES: Record<string, number> = { BebasNeue_400Regular, Caveat_700Bold, DMSerifDisplay_400Regular, Fraunces_500Medium, Fraunces_700Bold, Nunito_700Bold, Nunito_900Black, Oswald_400Regular, Oswald_600SemiBold, Outfit_200ExtraLight, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_800ExtraBold };
 export type Font = {
@@ -22,8 +23,8 @@ export type Font = {
   base: number; tall: number; wide: number; letter: number; /** Small letters need this much more size to read as well as the others. */ scale: number;
 };
 export const FONTS: Font[] = [
-  { name: 'Round', bold: 'Nunito_700Bold', heavy: 'Nunito_900Black', huge: 'Nunito_900Black', base: 0.929, tall: 0.705, wide: 0.61, letter: 0.64, scale: 1 },
   { name: 'Clean', bold: 'Outfit_500Medium', heavy: 'Outfit_800ExtraBold', huge: 'Outfit_800ExtraBold', base: 0.97, tall: 0.721, wide: 0.68, letter: 0.62, scale: 1 },
+  { name: 'Round', bold: 'Nunito_700Bold', heavy: 'Nunito_900Black', huge: 'Nunito_900Black', base: 0.929, tall: 0.705, wide: 0.61, letter: 0.64, scale: 1 },
   { name: 'Tall', bold: 'Oswald_400Regular', heavy: 'Oswald_600SemiBold', huge: 'BebasNeue_400Regular', base: 0.9, tall: 0.71, wide: 0.41, letter: 0.435, scale: 1 },
   { name: 'Serif', bold: 'Fraunces_500Medium', heavy: 'Fraunces_700Bold', huge: 'DMSerifDisplay_400Regular', base: 0.951, tall: 0.655, wide: 0.545, letter: 0.6, scale: 1 },
   { name: 'Thin', bold: 'Outfit_400Regular', heavy: 'Outfit_600SemiBold', huge: 'Outfit_200ExtraLight', base: 0.97, tall: 0.695, wide: 0.665, letter: 0.58, scale: 1 },
@@ -31,10 +32,8 @@ export const FONTS: Font[] = [
 ];
 export const fontOf = (name?: string) => FONTS.find(f => f.name === name) ?? FONTS[0];
 export const loadFont = (f: Font) => loadAsync(Object.fromEntries([f.bold, f.heavy, f.huge].map(n => [n, FILES[n]])));
-/** How many times faster than calm everything that moves by itself goes. */
-export const PACES = { Calm: 1.4, Normal: 2.8, Lively: 5 };
-export type Pace = keyof typeof PACES;
-export const paceOf = (name?: string): Pace => (name && name in PACES ? (name as Pace) : 'Normal');
-/** Her choice of font and movement, for everything that is drawn. */
-export const Taste = createContext<{ font: Font; pace: number }>({ font: FONTS[0], pace: PACES.Normal });
+/** Her choice of font and colour, for everything that is drawn. tint is the accent on white, very light. */
+export type Look = { font: Font; accent: string; tint: string };
+export const lookFor = (font?: string, accent?: string): Look => { const a = accentOf(accent).color; return { font: fontOf(font), accent: a, tint: mix('#FFFFFF', a, 0.11) }; };
+export const Taste = createContext<Look>(lookFor());
 export const useTaste = () => useContext(Taste);

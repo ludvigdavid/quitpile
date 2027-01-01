@@ -34,10 +34,12 @@ test('a press counts today in, midnight catches up, and nothing goes backwards',
   const size = { year: 400, month: 31.5, week: 7, day: 1, hour: 1 / 25, min: 1 / 1600, sec: 0 }; // over both clock changes and every month end, marked some evenings
   for (const from of [t(2027, 1, 31, 23, 30), t(2027, 10, 31, 0), t(2027, 3, 27, 12)]) { let w = S.start(from), last = -1; for (let h = 0; h < 9500; h++) { const now = from + h * 36e5, d = new Date(now), k = S.key(d); if (d.getHours() === 21 && d.getDate() % 3 && !w.days[k]) w = S.mark(w, k); const v = S.counted(w, now).reduce((a, p) => a + p.n * size[p.unit], 0); assert.ok(v >= last - 1e-9, `${d}: ${v} < ${last}`); last = v; } }
 });
-test('the clock under the big letters', () => {
-  const q = t(2027, 3, 1, 20), s = S.start(q), day = d => `2027-03-0${d}`, says = (s, n) => { const c = S.clock(s, n); return c && `${c.text} ${c.what}`; };
-  assert.equal(says(s, q + 9000), null); assert.equal(says(s, q + 2 * 36e5 + 9000), '09 sec'); assert.equal(says(S.mark(s, day(1)), q + 2 * 36e5 + 9000), '02:00:09 today');
-  const n = t(2027, 3, 4, 14, 12, 33); assert.equal(says(s, n), '14:12:33 today'); assert.equal(says(S.mark(s, day(4)), n), '14:12:33 today'); assert.equal(says(S.mark(s, day(4)), t(2027, 3, 5)), '00:00:00 today'); assert.equal(says(s, q - 5), null);
+test('the cells and the clock under them', () => {
+  const q = t(2027, 3, 1, 20), s = S.start(q), day = d => `2027-03-0${d}`, says = (s, n) => { const c = S.clock(s, n); return `${c.h}:${c.m}:${c.s} ${c.what}`; }, four = (s, n) => S.cells(s, n).map(c => c.n).join(' ');
+  assert.equal(four(s, q + 9000), '0 0 0 0'); assert.equal(says(s, q + 9000), '00:00:09 since you quit'); assert.equal(four(S.mark(s, day(1)), q + 9000), '0 0 0 1'); assert.equal(says(S.mark(s, day(1)), q + 2 * 36e5 + 9000), '02:00:09 today');
+  assert.equal(says(s, t(2027, 3, 2, 8)), '12:00:00 since you quit'); assert.equal(S.wholeDays(s, t(2027, 3, 2, 8)), 0);
+  const n = t(2027, 3, 4, 14, 12, 33); assert.equal(says(s, n), '14:12:33 today'); assert.equal(says(S.mark(s, day(4)), n), '14:12:33 today'); assert.equal(S.wholeDays(s, n), 3); assert.equal(S.wholeDays(S.mark(s, day(4)), n), 4); assert.equal(says(s, q - 5000), '00:00:05 until you quit');
+  assert.equal(four(S.start(t(2025, 10, 24)), t(2027, 1, 1, 12)), '1 2 1 1');
 });
 test('another quit time', () => {
   const b = S.again(S.start(1e12), 1e12 + 5e8);
@@ -58,9 +60,15 @@ test('a piggy bank save keeps quit date, days, prices and currency', () => {
   const s = S.upgrade(old); assert.equal(s.since, t(2026, 12, 20)); assert.deepEqual(s.days, { '2026-12-20': true }); assert.equal(s.habits[1].from, t(2026, 12, 25)); assert.equal(s.currency, '€'); assert.equal(S.saved(s, t(2026, 12, 26)), 5 * 56.25 + 60);
   assert.equal(S.upgrade({ nonsense: 1 }), null); assert.equal(S.upgrade(null), null); assert.deepEqual(S.upgrade(JSON.parse(JSON.stringify(s))), s);
 });
-test('the lungs: time towards each step, each with a source', async () => {
-  const L = await import('../src/engine/lungs.ts'), H = 36e5, D = 24 * H, [co, better, cough, , half] = L.STEPS; assert.ok(L.STEPS.every((s, i) => s.source.url.startsWith('https://') && (!i || s.day > L.STEPS[i - 1].day)));
-  assert.equal(L.next(-1), 0); assert.equal(L.progress(co, -1), 0); assert.equal(L.next(6 * H), 0); assert.equal(L.progress(co, 6 * H), 0.5); assert.equal(L.next(12 * H), 1); assert.equal(L.next(84 * D), 2); assert.equal(L.next(9999 * D), 4);
-  assert.equal(L.percent(L.progress(better, 84 * D - 1), 3), '99.999'); assert.equal(L.percent(1, 3), '100'); assert.equal(L.percent(0.29, 0), '29'); assert.equal(L.percent(0.0468, 1), '4.6');
-  assert.equal(L.left(better, 63 * D), '21 days left'); assert.equal(L.left(co, 11.5 * H), '30 min left'); assert.equal(L.left(cough, 84 * D), '10 months left'); assert.equal(L.left(half, 0), '15 years left'); assert.equal(L.left(co, 13 * H), 'Reached');
+test('health: time towards each step, each with a source', async () => {
+  const L = await import('../src/engine/health.ts'), H = 36e5, D = 24 * H, by = id => L.STEPS.find(s => s.id === id); assert.ok(L.STEPS.every((s, i) => s.source.url.startsWith('https://') && (!i || s.day >= L.STEPS[i - 1].day)));
+  assert.equal(L.progress(by('co'), -1), 0); assert.equal(L.progress(by('co'), 6 * H), 0.5); assert.equal(L.progress(by('lungs'), 90 * D), 1); assert.equal(L.percent(0.99999), '99%'); assert.equal(L.percent(1), '100%'); assert.equal(L.percent(0.29), '29%'); assert.equal(L.percent(0.0468), '4.6%');
+  assert.equal(L.left(by('lungs'), 63 * D), '21 days left'); assert.equal(L.left(by('pulse'), 0), '20 min left'); assert.equal(L.left(by('cough'), 84 * D), '10 months left'); assert.equal(L.left(by('half'), 0), '15 years left'); assert.equal(L.left(by('co'), 13 * H), 'Accomplished');
+});
+test('statistics', async () => {
+  const X = await import('../src/engine/stats.ts'), q = t(2026, 10, 27), now = t(2027, 1, 1, 12); let s = S.setHabit(S.start(q), { perDay: 20, packPrice: 60, perPack: 20 }, q);
+  assert.deepEqual([99, 100, 249, 2600, 99999].map(n => X.above(n, 100)), [100, 250, 250, 5000, 100000]); const by = id => X.stats(s, now).find(x => x.id === id);
+  assert.equal(by('days').value, '66'); assert.equal(by('days').goal, 'Next: 75 days'); assert.equal(by('money').value, S.money(66.5 * 60, 'kr')); assert.equal(by('year').name, 'The first year'); assert.equal(by('longest'), undefined);
+  for (const d of ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2026-12-01']) s = S.mark(s, d); assert.deepEqual(X.rows(s, '2027-01-01'), { now: 4, most: 4 }); assert.deepEqual(X.monthMarks(s, '2026-12', '2027-01-01'), { marked: 5, of: 31 }); assert.deepEqual(X.monthMarks(s, '2026-10', '2027-01-01'), { marked: 0, of: 5 });
+  s = S.mark(s, '2027-01-01'); assert.equal(by('days').value, '67'); assert.equal(by('money').value, S.money(67 * 60, 'kr')); s = S.again(s, now); assert.ok(by('longest').part < 0.01); assert.ok(X.stats(s, now).every(x => x.part >= 0 && x.part <= 1)); assert.deepEqual(X.stats(S.start(now + 5), now), []);
 });

@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { version } from '../../package.json';
+import { again, canUndo, habitNow, inWords, key, longest, quitAt, undo, type Save } from '../engine/time';
+import { Bubble, Fold, Line, Rise, Title } from './Cell';
+import { Habits } from './Habits';
+import { Icon, type IconName } from './icons';
+import { shortDate } from './Month';
+import { Button, Press, T } from './parts';
+import { QuitTime } from './QuitTime';
+import { fontOf, FONTS, loadFont, useTaste, type Font } from './taste';
+import { accentOf, ACCENTS, C } from './theme';
+
+const Head = ({ icon, name, value }: { icon: IconName; name: string; value?: string }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Bubble name={icon} /><T size={17} w="heavy" style={{ flex: 1 }}>{name}</T>{value ? <T size={15} color={C.soft}>{value}</T> : null}</View>;
+/** A font shown by itself. Its files are fetched when it is first shown. */
+const FontChoice = ({ font, on, onPick, width }: { font: Font; on: boolean; onPick: () => void; width: number }) => {
+  const { accent } = useTaste(), [here, setHere] = useState(on), big = 30 / font.tall;
+  useEffect(() => { if (!here) loadFont(font).then(() => setHere(true), () => {}); }, []);
+  return (
+    <Press id={'font-' + font.name} label={`${font.name} font`} selected={on} disabled={!here} onPress={onPick} style={{ width, height: 90, borderRadius: 18, borderWidth: 2, borderColor: on ? accent : C.line, alignItems: 'center', overflow: 'hidden' }}>
+      <Text maxFontSizeMultiplier={1} style={{ position: 'absolute', top: 47 - big * font.base, fontFamily: font.huge, fontSize: big, lineHeight: big * 1.2, color: accent, opacity: here ? 1 : 0 }}>12</Text>
+      <Text maxFontSizeMultiplier={1} style={{ position: 'absolute', bottom: 7, fontFamily: font.heavy, fontSize: 12.5 * font.scale, lineHeight: 20, color: C.ink, opacity: here ? 1 : 0 }}>{font.name}</Text>
+    </Press>
+  );
+};
+export const Settings = ({ save, now, put, width, open }: { save: Save; now: number; put: (s: Save) => void; width: number; /** Opened from another page. */ open?: string }) => {
+  const d = new Date(save.since), h = habitNow(save), { accent } = useTaste(), [turn, setTurn] = useState(0), done = (s: Save) => { put(s); setTurn(turn + 1); }; // a new turn closes the cells again
+  return <View key={turn} style={{ gap: 12 }}>
+    <Title>Settings</Title>
+    <Rise><Fold id="set-quit" head={<Head icon="calendar" name="Quit date" value={`${shortDate(key(d))}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`} />}><QuitTime at={save.since} now={now} onSave={t => done(quitAt(save, t))} /></Fold></Rise>
+    <Rise i={1}><Fold id="set-habits" start={open === 'habits' && !turn} head={<Head icon="nosmoke" name="What you smoked" value={h ? `${h.perDay} a day` : 'Add'} />}><Habits save={save} put={done} /></Fold></Rise>
+    <Rise i={2}><Fold id="set-colour" head={<Head icon="drop" name="Color" value={accentOf(save.look).name} />}><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>{ACCENTS.map(a => <Press key={a.name} id={'colour-' + a.name} label={a.name} selected={a.color === accent} onPress={() => put({ ...save, look: a.name })} style={{ alignItems: 'center', gap: 4 }}><View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: a.color, alignItems: 'center', justifyContent: 'center' }}>{a.color === accent ? <Icon name="check" color="#fff" width={3} /> : null}</View><T size={13} color={C.soft}>{a.name}</T></Press>)}</View></Fold></Rise>
+    <Rise i={3}><Fold id="set-font" head={<Head icon="letter" name="Font" value={fontOf(save.font).name} />}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{FONTS.map(f => <FontChoice key={f.name} font={f} width={(width - 40 - 32 - 20.5) / 3} on={f === fontOf(save.font)} onPick={() => put({ ...save, font: f.name })} />)}</View></Fold></Rise>
+    {save.since > now ? null : <Rise i={4}><Fold id="set-smoked" head={<Head icon="undo" name={canUndo(save, now) ? 'Started again' : 'I smoked'} />}>
+      <T size={16} color={C.soft}>{canUndo(save, now) ? 'You started again less than a day ago. You can take that back.' : "It's up to you. If you start again, your longest time, your days and your savings are kept."}</T>
+      <Line name="Longest time" value={inWords(longest(save, now))} />
+      {canUndo(save, now) ? <Button id="undo" text="Take it back" onPress={() => done(undo(save))} /> : <Button id="again" text="Start again from now" onPress={() => done(again(save, Date.now()))} />}
+    </Fold></Rise>}
+    <Rise i={5}><Fold id="set-about" head={<Head icon="info" name="About" value={version} />}><T size={16} color={C.soft}>Everything is stored on this phone only. The health steps come from the World Health Organization, the CDC, the NHS and published studies. They are about people in general and can't replace a doctor.</T></Fold></Rise>
+  </View>;
+};

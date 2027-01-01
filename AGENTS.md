@@ -1,20 +1,19 @@
 # Quitpile
 
-Expo (SDK 58) app: the time without smoking in very large letters, counting up. English texts. iPhone first; the web build is for previews.
+Expo (SDK 58) app: the time without smoking as years, months, weeks and days, in white cells with one accent color. English texts. iPhone first; the web build is for previews.
 
 - Expo changes every SDK release: check the installed `.d.ts` files or docs.expo.dev before using an API. Add packages with `npx expo install`.
-- Four pages, each as high as the screen, and one swipe moves one page (`src/App.tsx`, `src/ui/Section.tsx`): time, lungs, money, calendar. Everything must fit without scrolling inside a page, also at 320 x 454 in every font, and waves join the pages. On the web `scrollTo` of a ScrollView's element is React Native's, not the browser's.
-- First page: the button that marks today and a settings button, nothing more. Looks change by swiping sideways. Dots at the edge show the page.
-- The big letters (`counted`) are whole calendar days: a mark on today adds today at once and midnight catches up, so they only go down when a mark is taken back. The line under them (`clock`) is the time without smoking today and starts over at midnight. Money follows the same rule (`until`). Lungs follow the real time. An unmarked day resets nothing; only "I smoked" starts again, and that can be undone.
-- Lungs (`src/engine/lungs.ts`): the percentages are time passed towards what a named source says about people in general, never a measurement. Keep text on the page to a minimum; explanations and sources open with a tap. Check the source before adding or rewording a statement.
-- Fonts and the speed of everything that moves are in `src/ui/taste.ts`, with measures taken from the font files. Only the chosen font is loaded before the page opens.
+- Four pages behind the buttons at the bottom (`src/App.tsx`, `src/ui/Tabs.tsx`): counter, statistics, calendar, settings. Look at every page at 320 x 454 in every font; on the counter the cells, the clock and the button must be in view there without scrolling.
+- White, soft shadows (`src/ui/theme.ts`), simple line icons (`src/ui/icons.tsx`), and one accent color for everything that counts or is accomplished. Cells with more to tell are a `Fold` (`src/ui/Cell.tsx`): the main figure shows, the rest opens with a tap.
+- The cells (`cells`) are whole calendar days: a mark on today adds today at once and midnight catches up, so they only go down when a mark is taken back. The clock under them starts over at midnight. Money follows the same rule (`until`). Health follows the real time. An unmarked day resets nothing; only "I smoked" starts again, and that can be undone.
+- Health (`src/engine/health.ts`): the percentages are time passed towards what a named source says about people in general, never a measurement. 100% is the later end of a source's range. Check the source before adding or rewording a step. Guesses in the statistics, such as minutes a cigarette, are stated where they show.
+- Fonts are in `src/ui/taste.ts`, with measures taken from the font files. Only the chosen font is loaded before the page opens.
 - `src/engine/` is pure logic without React. Tests: `npm test`.
 - Saved data has a version (`v`). Old saves must keep opening: extend `upgrade()` in `src/engine/time.ts`. The piggy bank version's save is kept under `quitpile-piggy`.
-- Colours and floating things are in `src/ui/looks.ts`. A new look also goes through the loading page (`colourEdge` keeps its colours).
-- Everything that moves by itself goes through `Drifter.tsx` / `Drifter.web.tsx`, which stand still with Reduce Motion.
-- On the web iOS blurs the top edge unless a solid fixed bar covers it: `#edge` in `tools/web.sh`, height in `src/ui/inset.ts`. Use `useInset`, not `useSafeAreaInsets`. The bar shows a copy of the pages' background that follows the scrolling (`src/ui/Edge.web.tsx`): whatever is added to a background must go into both.
-- Start: the loading page is in index.html itself (`tools/load.html`, filled by `tools/load.py`), so it needs no files. It moves with `transform` and `opacity` only and always comes to rest before the app opens. `app.js` starts after the first picture is drawn.
+- The icon pattern (`Backdrop`) and the confetti (`Confetti`) have a web and a phone version. They move with transform and opacity only and stand still with Reduce Motion (`motion.ts`).
+- On the web iOS blurs the top edge unless a solid fixed bar covers it: `#edge` in `tools/web.sh`, height in `src/ui/inset.ts`. Use `useInset`, not `useSafeAreaInsets`.
+- Start: the loading page is in index.html itself (`tools/load.html`, filled by `tools/load.py`), so it needs no files. It moves with `transform` and `opacity` only and always comes to rest before the app opens. Its color is the accent, kept in `quitpile-accent`. `app.js` starts after the first picture is drawn.
 - Web files carry the version in their address, so new code never meets an old file.
 - The icon is made by `node tools/icon.mjs`. `ios/` is generated by `npx expo prebuild`; never edit it by hand.
 - Before you are done: raise the version in package.json and app.json, `npm run check` and `npm run web:build`. The latter also fills `docs/`, which GitHub Pages serves, so commit it.
-- The earlier app with a piggy bank is commit 6102072 (0.8.1).
+- Earlier apps: piggy bank, commit 6102072 (0.8.1); one page per swipe on waves, commit 348b7dc (0.10.1).

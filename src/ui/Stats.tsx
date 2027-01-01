@@ -1,24 +1,54 @@
-import { memo } from 'react';
-import { Pressable, View } from 'react-native';
-import { costPerDay, habitNow, inWords, longest, money, notSmoked, number, saved, until, type Save } from '../engine/time';
-import type { Look } from './looks';
-import { T } from './parts';
+import { memo, useState } from 'react';
+import { Linking, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { AGAIN, left, LUNGS, percent, progress, STEPS, type Source } from '../engine/health';
+import { stats } from '../engine/stats';
+import type { Save } from '../engine/time';
+import { Bar, Bubble, Cell, Fold, Line, Rise, Title } from './Cell';
+import { Icon, type IconName } from './icons';
+import { Chips } from './inputs';
+import { Link, T } from './parts';
 import { useTaste } from './taste';
+import { C } from './theme';
 
-const MINUTES = 6; // what one cigarette takes, said on the page because it is a guess
-/** What it has given so far. */
-export const Stats = memo(function Stats({ save, at, look, width, height, onHabits }: { save: Save; /** Now, in whole minutes. */ at: number; look: Look; width: number; /** Room for it. */ height: number; onHabits: () => void }) {
-  const { font } = useTaste(), now = until(save, at), h = habitNow(save), color = look.on[1], k = Math.max(0.66, Math.min(1.15, height / 560));
-  if (!h) return <Pressable testID="habits" onPress={onHabits} accessibilityRole="button" style={{ paddingHorizontal: 26, gap: 8 }}><T size={46} w="heavy" color={color} fixed>Money</T><T size={19} color={color}>Tell what you used to smoke, and this shows what you save.</T></Pressable>;
-  const total = money(saved(save, now), save.currency), cigs = notSmoked(save, now), hours = (cigs * MINUTES) / 60;
-  const line = (big: string, small: string) => <View key={small}><T size={42 * k} w="heavy" color={color} fixed>{big}</T><T exact size={17 * Math.min(1, k + 0.15)} color={color} style={{ marginTop: -3 }}>{small}</T></View>;
+export const Head = ({ icon, name, value, part, note }: { icon: IconName; name: string; value?: string; part: number; note: string }) => {
+  const { accent } = useTaste(), done = part >= 1;
   return (
-    <View style={{ paddingHorizontal: 26, gap: 24 * k }}>
-      <View><T size={Math.min(96 * k, (width - 52) / (total.length * Math.min(0.59, font.wide)))} w="heavy" color={color} fixed>{total}</T><T exact size={21 * k} w="heavy" color={color}>saved so far</T></View>
-      {line(money(costPerDay(h) * 365, save.currency), 'saved in a year')}
-      {line(number(cigs), 'cigarettes not smoked')}
-      {line(hours < 48 ? `${number(hours)} ${Math.floor(hours) === 1 ? 'hour' : 'hours'}` : `${number(hours / 24)} days`, `not spent smoking, at ${MINUTES} minutes each`)}
-      {save.past.length ? line(inWords(longest(save, at).slice(0, 2)), 'your longest time') : null}
+    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+      <Bubble name={icon} full={done} />
+      <View style={{ flex: 1, gap: 6 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}><T size={16} w="heavy" style={{ flexShrink: 1 }}>{name}</T><T size={value ? 18 : 16} w="heavy" color={accent} style={{ flexShrink: 0 }}>{value ?? percent(part)}</T></View>
+        {done ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name="check" size={15} width={3} color={accent} /><T size={14} color={accent}>Accomplished</T></View> : <>
+          <Bar part={part} /><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T size={14} color={C.soft}>{note}</T>{value ? <T size={14} color={C.soft}>{percent(part)}</T> : <T size={14} color={C.soft}>In progress</T>}</View></>}
+      </View>
     </View>
   );
+};
+const Said = ({ text, source }: { text: string; source: Source }) => <View style={{ gap: 3 }}>
+  <T size={16}>{text}</T><T size={14} color={C.soft}>{source.text} <T size={14} w="heavy" color={useTaste().accent} style={{ textDecorationLine: 'underline' }} onPress={() => { Linking.openURL(source.url).catch(() => {}); }}>Read more</T></T>
+</View>;
+const Ring = ({ part, size }: { part: number; size: number }) => {
+  const { accent, tint } = useTaste(), r = size / 2 - 6, round = 2 * Math.PI * r;
+  return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}><Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}><Circle cx={size / 2} cy={size / 2} r={r} stroke={tint} strokeWidth={10} fill="none" /><Circle cx={size / 2} cy={size / 2} r={r} stroke={accent} strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={[round * Math.max(0.001, part), round]} /></Svg><T size={22} w="heavy" color={accent}>{percent(part)}</T></View>;
+};
+const FILTERS = ['All', 'In progress', 'Accomplished'] as const;
+/** As much as can be counted. Each cell opens for more. */
+export const Stats = memo(function Stats({ save, now, onHabits }: { save: Save; /** In whole minutes. */ now: number; onHabits: () => void }) {
+  const [show, setShow] = useState<(typeof FILTERS)[number]>('All'), ms = now - save.since, mine = stats(save, now), steps = STEPS.map(s => ({ s, p: progress(s, ms) })), done = steps.filter(x => x.p >= 1).length, want = (p: number) => show === 'All' || (show === 'Accomplished') === p >= 1;
+  const body = [...steps.filter(x => x.p < 1), ...steps.filter(x => x.p >= 1).reverse()].filter(x => want(x.p)), some = mine.filter(x => want(x.part)); let i = 0;
+  const section = (text: string) => <T size={19} w="heavy" style={{ marginTop: 10 }}>{text}</T>;
+  return <>
+    <Title>Statistics</Title>
+    <Rise i={i++}><Cell style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }}><Ring part={done / STEPS.length} size={88} /><View style={{ flex: 1, gap: 2 }}><T size={18} w="heavy">{done} of {STEPS.length} accomplished</T><T size={15} color={C.soft}>Steps your body usually takes after quitting</T></View></Cell></Rise>
+    <Chips items={FILTERS} value={show} onPick={setShow} />
+    {some.length ? section('Your numbers') : null}
+    {some.map(x => <Rise key={x.id} i={i++}><Fold id={'stat-' + x.id} head={<Head icon={x.icon} name={x.name} value={x.value} part={x.part} note={x.goal} />}>{x.lines.map(([a, b]) => <Line key={a} name={a} value={b} />)}{x.note ? <T size={14} color={C.soft}>{x.note}</T> : null}</Fold></Rise>)}
+    {save.habits.length || show === 'Accomplished' ? null : <Cell style={{ padding: 16 }}><T size={16}>Add what you smoked to see money, cigarettes and time.</T><Link id="habits" text="Add" onPress={onHabits} /></Cell>}
+    {body.length ? section('Your body') : null}
+    {body.length ? <T size={14} color={C.soft} style={{ marginTop: -6 }}>Time passed towards what usually happens. Not a measurement of you.</T> : null}
+    {body.map(({ s, p }) => <Rise key={s.id} i={i++}><Fold id={'step-' + s.id} head={<Head icon={s.icon} name={s.name} part={p} note={left(s, ms)} />}>
+      <Said text={s.text} source={s.source} /><T size={14} color={C.soft}>100% is {s.full}. This is about people in general and can't replace a doctor.</T>
+      {s.icon === 'lungs' || s.id === 'cough' ? <>{save.past.length ? <Said {...AGAIN} /> : null}{LUNGS.map(l => <Said key={l.text} {...l} />)}</> : null}
+    </Fold></Rise>)}
+  </>;
 });

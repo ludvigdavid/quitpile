@@ -6,7 +6,7 @@ export type Save = {
   /** Earlier times without smoking, each ended by "I smoked". Their money still counts. */ past: [from: number, to: number][];
   /** Days marked in the calendar. A mark on today counts the whole day in at once; other marks change no numbers. */ days: Record<string, true>; /** The day whose mark "I smoked" took away, in case that is undone. */ unmarked?: string;
   /** What she used to smoke. A new price counts from that moment. Empty until she fills it in. */ habits: Habit[];
-  currency: string; look: string; /** Names in src/ui/taste.ts; empty for the usual. */ font: string; pace: string; /** She has found the other pages. */ swiped?: true;
+  currency: string; /** Names in src/ui/theme.ts and src/ui/taste.ts; empty for the usual. */ look: string; font: string;
 };
 export type Unit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'min' | 'sec';
 export type Part = { n: number; unit: Unit };
@@ -44,7 +44,7 @@ export const parts = (from: number, to: number): Part[] => {
 export const word = ({ n, unit }: Part) => (unit === 'min' || unit === 'sec' || n === 1 ? unit : unit + 's');
 export const inWords = (p: Part[]) => p.filter((x, i) => x.n || (p.length === 1 && !i)).map(x => `${x.n} ${word(x)}`).join(', ') || '0 min';
 
-export const start = (since: number): Save => ({ v: 2, since, past: [], days: {}, habits: [], currency: 'kr', look: '', font: '', pace: '' });
+export const start = (since: number): Save => ({ v: 2, since, past: [], days: {}, habits: [], currency: 'kr', look: '', font: '' });
 const midnight = (t: number, days = 0) => moment(addDays(key(new Date(t)), days), 0, 0);
 /** Until when money and cigarettes count: now, or the end of today once today is marked. */
 export const until = (s: Save, now: number) => (s.since <= now && s.days[key(new Date(now))] ? midnight(now, 1) : now);
@@ -55,12 +55,14 @@ const span = (from: number, to: number, whole: boolean): Part[] => {
 };
 /** What stands in big letters. Lower than before only when a mark is taken back. */
 export const counted = (s: Save, now: number) => span(s.since, until(s, now), !!s.days[key(new Date(s.since))] || until(s, now) !== now);
-/** The line under the big letters. They count days, and this is the time without smoking today, from midnight or from when she quit; so a press never makes it untrue, and it starts over with each new day. While hours are in big letters only the seconds are left to show. */
-export const clock = (s: Save, now: number): { text: string; what: string } | null => {
-  if (s.since > now) return null;
-  const big = counted(s, now), t = Math.floor((now - Math.max(s.since, midnight(now))) / 1000);
-  if (big.some(p => p.unit === 'sec')) return null;
-  return big.some(p => p.unit === 'hour') ? { text: pad(Math.floor((now - s.since) / 1000) % 60), what: 'sec' } : { text: [t / 3600, (t / 60) % 60, t % 60].map(n => pad(Math.floor(n))).join(':'), what: 'today' };
+/** The cells: years, months, weeks and days, also those that are 0. */
+export const cells = (s: Save, now: number) => { const big = counted(s, now); return (['year', 'month', 'week', 'day'] as const).map(unit => ({ unit, n: big.find(p => p.unit === unit)?.n ?? 0 })); };
+/** All whole days, a marked today included. */
+export const wholeDays = (s: Save, now: number) => (s.since > now || counted(s, now).some(p => p.unit === 'hour' || p.unit === 'sec') ? 0 : Math.round((midnight(until(s, now)) - midnight(s.since)) / DAY));
+/** The clock under the cells. They count days, and this is the time without smoking today, from midnight or from when she quit; so a press never makes it untrue, and it starts over with each new day. Before the first day is counted it is all the time there is. */
+export const clock = (s: Save, now: number): { h: string; m: string; s: string; what: string } => {
+  const ahead = s.since > now, none = !ahead && !wholeDays(s, now), rest = ahead ? parts(now, s.since) : [], t = Math.floor((ahead ? (s.since - now) % DAY : now - (none ? s.since : Math.max(s.since, midnight(now)))) / 1000);
+  return { h: pad(Math.floor(t / 3600)), m: pad(Math.floor(t / 60) % 60), s: pad(t % 60), what: ahead ? (rest.some(p => p.unit === 'hour' || p.unit === 'sec') && rest[0].unit !== 'day' ? 'until you quit' : 'and some days until you quit') : none ? 'since you quit' : 'today' };
 };
 /** The longest time without smoking, this one included. */
 export const longest = (s: Save, now: number): Part[] => {

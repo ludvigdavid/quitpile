@@ -2,11 +2,11 @@
   "expo": {
     "name": "Quitpile",
     "slug": "quitpile",
-    "version": "0.10.1",
+    "version": "0.11.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#A3294F",
+    "backgroundColor": "#FFFFFF",
     "ios": {
       "bundleIdentifier": "se.quitpile.app",
       "supportsTablet": false,
@@ -28,7 +28,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 300,
-          "backgroundColor": "#A3294F"
+          "backgroundColor": "#FFFFFF"
         }
       ],
       "expo-font"
