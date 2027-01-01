@@ -3,7 +3,6 @@ export type Status = 'free'; // a day is smoke-free or simply left empty
 export type Habit = { from: string; perDay: number; packPrice: number; perPack: number };
 export type Goal = { name: string; amount: number };
 /** For testing. The extra coins are shown on Home but never count as savings. */
-export type Beta = { coins: number };
 export type Save = {
   v: 1;
   quitDate: string;
@@ -14,7 +13,6 @@ export type Save = {
   reminder: { on: boolean; hour: number; minute: number };
   sound: boolean;
   haptics: boolean;
-  beta?: Beta; // only there while the tester mode is on
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -89,7 +87,8 @@ export const upgrade = (raw: unknown): Save | null => {
   const s = raw as Save | null;
   if (!s || s.v !== 1 || !s.quitDate || !Array.isArray(s.habits) || !s.habits.length) return null;
   const days = Object.fromEntries(Object.entries(s.days ?? {}).filter(([, v]) => v === 'free')) as Save['days']; // before 0.6.0 a day could also be a slip
-  return { ...s, days, goal: s.goal ?? null, currency: s.currency ?? 'kr', reminder: s.reminder ?? { on: false, hour: 20, minute: 0 }, sound: s.sound ?? true, haptics: s.haptics ?? true };
+  const { beta: _gone, ...rest } = s as Save & { beta?: unknown }; // test coins, up to 0.7.2
+  return { ...rest, days, goal: s.goal ?? null, currency: s.currency ?? 'kr', reminder: s.reminder ?? { on: false, hour: 20, minute: 0 }, sound: s.sound ?? true, haptics: s.haptics ?? true };
 };
 
 /** When to remind: each coming day that isn't answered yet. */

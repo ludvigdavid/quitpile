@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, Switch, View } from 'react-native';
 import { version } from '../../package.json';
-import { addDays, changeHabit, CURRENCIES, habitOn, money, readNumber, type Beta, type Save } from '../engine/savings';
+import { useStill } from '../back/Drifter';
+import { addDays, changeHabit, CURRENCIES, habitOn, money, readNumber, type Save } from '../engine/savings';
 import { feel } from '../native/feel';
 import { askForReminders, remindersWork } from '../native/reminders';
 import { longDate, Month, shortDate } from '../ui/Month';
-import { AmountInput, Button, Card, Chips, Link, Page, Sheet, Stepper, T } from '../ui/parts';
+import { AmountInput, Button, Card, Chips, Icon, Link, Page, Sheet, Stepper, T } from '../ui/parts';
 import { C } from '../ui/theme';
 
 type Open = 'perDay' | 'price' | 'perPack' | 'currency' | 'quit' | 'time' | 'reset' | null;
@@ -23,31 +24,25 @@ export const Settings = ({ save, today, update, reset }: { save: Save; today: st
     if (on && !(await askForReminders())) { setNote('Turn on notifications for Quitpile in the iPhone settings first.'); return; }
     setNote(''); update(s => ({ ...s, reminder: { ...s.reminder, on } }));
   };
-  const beta = save.beta, set = (beta: Beta) => update(s => ({ ...s, beta }));
   const fromToday = <T size={15} color={C.soft} center>Counts from today. What you have already saved stays the same.</T>;
   return (
     <Page title="Settings">
-      <Group title="Habits">
+      <Section id="habits" title="Habits" value={`${h.perDay} a day, ${money(h.packPrice, save.currency)}`}>
         <Row text="Cigarettes a day" value={String(h.perDay)} onPress={() => show('perDay')} />
         <Row text="Price of a pack" value={money(h.packPrice, save.currency)} onPress={() => show('price')} />
         <Row text="Cigarettes in a pack" value={String(h.perPack)} onPress={() => show('perPack')} />
         <Row text="Currency" value={save.currency} onPress={() => show('currency')} />
         <Row text="Quit date" value={shortDate(save.quitDate)} onPress={() => show('quit')} last />
-      </Group>
-      <Group title="Daily reminder">
+      </Section>
+      <Section id="reminder" title="Daily reminder" value={!remindersWork || !save.reminder.on ? 'Off' : `${two(hour)}:${two(minute)}`}>
         {remindersWork ? <><Toggle text="Remind me" on={save.reminder.on} onChange={remind} /><Row text="Time" value={`${two(hour)}:${two(minute)}`} onPress={() => show('time')} last /></>
           : <T size={16} color={C.soft} style={{ paddingVertical: 14 }}>Reminders will come with the iPhone app. They don't work on the web.</T>}
-      </Group>
+      </Section>
       {note ? <T size={15} color={C.berry} center>{note}</T> : null}
-      <Group title="Feel">
+      <Section id="feel" title="Sound and haptics" value={save.sound && save.haptics ? 'On' : save.sound ? 'Sound' : save.haptics ? 'Haptics' : 'Off'}>
         <Toggle text="Sound" on={save.sound} onChange={sound => update(s => ({ ...s, sound }))} />
         <Toggle text="Haptics" on={save.haptics} onChange={haptics => update(s => ({ ...s, haptics }))} last />
-      </Group>
-      <Group title="Testing">
-        <Toggle text="Beta tester" on={!!beta} onChange={on => update(s => ({ ...s, beta: on ? { coins: 0 } : undefined }))} last={!beta} />
-        {beta ? <Row text="Test coins" value={beta.coins ? `Remove ${money(beta.coins, '').trim()}` : 'None'} onPress={() => set({ ...beta, coins: 0 })} last /> : null}
-      </Group>
-      {beta ? <T size={15} color={C.soft} center>Add test coins with the buttons on Home. They never count as savings, and turning this off removes them.</T> : null}
+      </Section>
       <Button quiet text="Start over" onPress={() => show('reset')} id="reset" />
       <T size={14} color={C.soft} center>Quitpile {version}. Everything is stored on this phone only.</T>
 
@@ -62,7 +57,26 @@ export const Settings = ({ save, today, update, reset }: { save: Save; today: st
     </Page>
   );
 };
-const Group = ({ title, children }: { title: string; children: ReactNode }) => <View style={{ gap: 8 }}><T size={16} w="heavy" color={C.soft} style={{ marginLeft: 6 }}>{title}</T><Card style={{ paddingVertical: 4, gap: 0 }}>{children}</Card></View>;
+/** Closed it is one row with the most important values. It opens softly to what it holds. */
+const Section = ({ id, title, value, children }: { id: string; title: string; value: string; children: ReactNode }) => {
+  const still = useStill(), [open, setOpen] = useState(false), [there, setThere] = useState(false), [tall, setTall] = useState(0), v = useRef(new Animated.Value(0)).current;
+  const toggle = () => {
+    const to = !open; setOpen(to); if (to) setThere(true);
+    Animated.timing(v, { toValue: to ? 1 : 0, duration: still ? 0 : 260, easing: Easing.inOut(Easing.quad), useNativeDriver: false }).start(({ finished }) => { if (finished && !to) setThere(false); });
+  };
+  return (
+    <Card style={{ paddingVertical: 4, gap: 0 }}>
+      <Pressable testID={'section-' + id} onPress={toggle} accessibilityRole="button" accessibilityLabel={`${title}, ${value}`} accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, gap: 8 }}>
+        <T size={18} w="heavy" style={{ flex: 1 }}>{title}</T>
+        <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={16} w="bold" color={C.soft}>{value}</T></Animated.View>
+        <Animated.View style={{ marginRight: -4, transform: [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }] }}><Icon name="right" color={C.berry} width={2.2} /></Animated.View>
+      </Pressable>
+      <Animated.View style={{ overflow: 'hidden', height: Animated.multiply(v, tall), opacity: v }}>
+        {there ? <View onLayout={e => setTall(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, top: 0, borderTopWidth: 1, borderTopColor: C.line }}>{children}</View> : null}
+      </Animated.View>
+    </Card>
+  );
+};
 const line = (last?: boolean) => ({ flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, minHeight: 54, borderBottomWidth: last ? 0 : 1, borderBottomColor: C.line });
 const Row = ({ text, value, onPress, last }: { text: string; value: string; onPress: () => void; last?: boolean }) => <Pressable onPress={onPress} accessibilityRole="button" style={line(last)}><T size={17}>{text}</T><T size={17} w="heavy" color={C.berry}>{value}</T></Pressable>;
 const Toggle = ({ text, on, onChange, last }: { text: string; on: boolean; onChange: (v: boolean) => void; last?: boolean }) => <View style={line(last)}><T size={17}>{text}</T><Switch value={on} onValueChange={onChange} accessibilityLabel={text} trackColor={{ true: C.berry, false: C.rose }} thumbColor="#fff" {...({ activeThumbColor: '#fff' } as object)} /></View>;

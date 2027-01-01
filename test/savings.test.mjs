@@ -62,7 +62,7 @@ test('the total goes up by one for each coin and ends on the exact sum', () => {
   const kr = S.coinSteps(281.25, 337.5, 'kr'); assert.equal(kr.length, 57); assert.deepEqual(kr.slice(0, 2), [282, 283]); assert.equal(kr[55], 337); assert.equal(kr[56], 337.5);
   assert.deepEqual(S.coinSteps(10.25, 14, '€'), [11.25, 12.25, 13.25, 14]); assert.deepEqual(S.coinSteps(0, 0.3, 'kr'), [0.3]);
   const many = S.coinSteps(0, 39262.5, 'kr'); assert.equal(many.length, 90); assert.equal(many[89], 39262.5); assert.ok(many.every((v, i) => !i || v > many[i - 1]));
-  const s = fresh('2027-03-08', { packPrice: 75 }); assert.equal(S.saved({ ...s, beta: { coins: 5000 } }, T), 112.5);
+  const s = S.upgrade({ ...fresh('2027-03-08', { packPrice: 75 }), beta: { coins: 5000, back: 'Silk' } }); assert.equal(S.saved(s, T), 112.5); assert.ok(!('beta' in s)); // test coins are gone
 });
 test('coins come faster and faster, the last one alone, within seconds', () => {
   for (const n of [1, 2, 3, 56, 90]) { const t = schedule(n); assert.equal(t.length, n); assert.ok(t.every((v, i) => !i || v > t[i - 1])); assert.ok(t[n - 1] < 5600, String(t[n - 1])); }

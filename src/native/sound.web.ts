@@ -3,17 +3,18 @@ import { FILES, type Sound } from './sounds';
 
 let ctx: AudioContext | null = null;
 const buffers: Partial<Record<Sound, AudioBuffer>> = {};
+/** Gets the sounds ready before the first tap, while the loading page shows. A missing sound is no reason to stop. */
+export const loadSounds = () => {
+  const d = new OfflineAudioContext(1, 1, 44100);
+  return Promise.all((Object.keys(FILES) as Sound[]).map(async n => {
+    try { const f = FILES[n] as string | { uri: string }; buffers[n] = await d.decodeAudioData(await (await fetch(typeof f === 'string' ? f : f.uri)).arrayBuffer()); } catch { /* without this one */ }
+  }));
+};
 /** Browsers allow sound only after a tap. */
 export const initSound = () => {
   const begin = () => {
     if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; } // Safari pauses it in the background
-    try {
-      ctx = new AudioContext(); ctx.resume().catch(() => {});
-      for (const n of Object.keys(FILES) as Sound[]) {
-        const f = FILES[n] as string | { uri: string };
-        fetch(typeof f === 'string' ? f : f.uri).then(r => r.arrayBuffer()).then(b => ctx!.decodeAudioData(b)).then(b => { buffers[n] = b; }).catch(() => {});
-      }
-    } catch { /* no sound */ }
+    try { ctx = new AudioContext(); ctx.resume().catch(() => {}); } catch { /* no sound */ }
   };
   for (const e of ['pointerdown', 'pointerup']) document.addEventListener(e, begin); // an iPhone counts only the lifted finger
 };

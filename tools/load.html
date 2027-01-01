@@ -1,0 +1,17 @@
+<style>
+@font-face{font-family:Name;src:url({{name.woff2}})}
+#load{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;font-family:Name,ui-rounded,sans-serif;color:#3D2431}
+#load:before{content:"";position:absolute;inset:0;background:#FBF6F1;transition:opacity .4s ease}
+#load .pig{position:relative;width:200px;height:175px;transition:transform .46s cubic-bezier(.45,0,.2,1)}
+#load .body{position:absolute;inset:0;transform-origin:50% 92%;animation:press 1.2s linear infinite}
+#load img{position:absolute;display:block}
+#load .coin{left:80.9px;top:18px;width:31px;height:31px;animation:coin 1.2s infinite}
+#load .name{position:absolute;top:calc(50% + 104px);font-size:30px;transition:opacity .2s}
+#load button{position:absolute;bottom:12%;border:0;background:none;padding:14px;font:15px ui-rounded,-apple-system,sans-serif;color:#6F505C;visibility:hidden;animation:slow 0s 9s forwards}
+#load.done{pointer-events:none}#load.done:before,#load.done .name,#load.done button{opacity:0}#load.done .coin{opacity:0;animation:none}#load.done .body{animation:none}
+@keyframes coin{0%{transform:translateY(-170px) rotateY(300deg);opacity:0;animation-timing-function:ease-in}8%{opacity:1}42%{transform:translateY(-14px) rotateY(0);opacity:1;animation-timing-function:linear}55%{transform:translateY(28px);opacity:1}56%,to{transform:translateY(28px);opacity:0}}
+@keyframes press{0%,50%{transform:none}57%{transform:scale(1.018,.97)}68%{transform:scale(.994,1.01)}78%,to{transform:none}}
+@keyframes slow{to{visibility:visible}}
+@media (prefers-reduced-motion:reduce){#load .coin{display:none}#load .body{animation:none}}
+</style>
+<div id="load" role="status" aria-label="Quitpile is loading"><div class="pig"><div class="body"><img alt="" src="{{pig}}" style="inset:0;width:200px;height:175px"><img alt="" class="coin" src="{{coin}}"><img alt="" src="{{front}}" style="{{place}}"></div></div><div class="name">Quitpile</div><button onclick="location.reload()">Slow connection. Tap to try again.</button></div>

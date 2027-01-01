@@ -12,6 +12,15 @@ mv _expo/static/js/web/index-*.js app.js && rm -r _expo metadata.json && sed -i 
 V=$(node -p "require('../package.json').version")
 # The version is part of every address. Otherwise a phone can mix new code with an old picture it has kept (broken coins in 0.5.1 to 0.7.0)
 mkdir files && while read -r f; do n=$(basename "$f" | sed -E 's/\.[0-9a-f]{32}\././'); mv "$f" "files/$n"; sed -i "s#\./$f#./files/$n?v=$V#g" app.js; done < <(find assets -type f) && rm -r assets
+# WebP is a fifth of the size
+python3 - <<'P'
+import glob, os
+from PIL import Image
+js = open('app.js').read()
+for f in glob.glob('files/*.png'):
+    n = f[:-3] + 'webp'; Image.open(f).save(n, 'WEBP', quality=92, alpha_quality=100, method=6); assert f'./{f}?' in js; js = js.replace(f'./{f}?', f'./{n}?'); os.remove(f)
+open('app.js', 'w').write(js)
+P
 # What the website needs: home screen icon, and a check for a newer version so an old one doesn't stick on the phone
 python3 - <<'P'
 from PIL import Image
@@ -26,8 +35,9 @@ sed -i 's#</head>#<style>html,body{background-color:\#FBF6F1}\#edge{position:fix
 # A held finger must not select text or open a menu
 sed -i 's#</head>#<style>body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}</style></head>#' index.html
 echo "{ \"version\": \"$V\" }" > version.json
-cat > update.js <<'U'
-// Loads the page again when a newer version is out: at start and when the app is opened again. Tries each version once.
+# Loads the page again when a newer version is out: at start and when the app is opened again. Tries each version once.
+# window.newest is done when this is the newest, and never if the page is about to be replaced. Part of the page, so nothing waits for it.
+cat > /tmp/update.js <<'U'
 (() => {
   if (!/\.github\.io$/.test(location.hostname)) return;
   const mine = document.currentScript.dataset.version;
@@ -37,12 +47,18 @@ cat > update.js <<'U'
       if (!/^\d+\.\d+\.\d+$/.test(version) || version === mine || sessionStorage.getItem('tried') === version) return;
       sessionStorage.setItem('tried', version);
       location.replace(location.pathname + '?v=' + version);
+      return new Promise(() => {});
     } catch { /* offline */ }
   };
-  look();
+  window.newest = Promise.race([look(), new Promise(r => setTimeout(r, 2500))]);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 })();
 U
-sed -i "s#src=\"./app.js\"#src=\"./app.js?v=$V\"#; s#</head>#<link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png\"><link rel=\"manifest\" href=\"./manifest.json\"><meta name=\"theme-color\" content=\"\#FBF6F1\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-title\" content=\"Quitpile\"><script src=\"./update.js?v=$V\" data-version=\"$V\"></script></head>#" index.html
+sed -i "s#src=\"./app.js\"#src=\"./app.js?v=$V\"#; s#</head>#<link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png?v=$V\"><link rel=\"manifest\" href=\"./manifest.json\"><meta name=\"theme-color\" content=\"\#FBF6F1\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-title\" content=\"Quitpile\"></head>#" index.html
+python3 - "$V" <<'P'
+import sys
+h = open('index.html').read(); open('index.html', 'w').write(h.replace('</head>', f'<script data-version="{sys.argv[1]}">{open("/tmp/update.js").read()}</script></head>'))
+P
+python3 ../tools/load.py "$V"
 # docs/ is what GitHub Pages serves
 cd .. && rm -rf docs && cp -r dist docs && touch docs/.nojekyll

@@ -22,10 +22,11 @@ await shot('assets/atlas.png', W, H, body);
 fs.writeFileSync('src/bank/atlas.json', JSON.stringify({ pixelsPerPoint: K, sprites: map }));
 const big = coin('large');
 await shot('assets/money/coin.png', 160, 160, `<g transform="translate(80 80) scale(${160 / 36})">${big}</g>`);
-// App icon: a small heap on blush
-const at = (x, y, s, a, g) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${g}</g>`;
-const heap = (o = 0) => at(300, 770 + o, 8.6, -8, big) + at(735, 775 + o, 8.6, 14, big) + at(515, 800 + o, 8.6, 4, big) + at(400, 575 + o, 8.6, -16, big) + at(632, 585 + o, 8.6, 10, big) + at(518, 360 + o, 8.6, -6, big);
-await shot('assets/icon.png', 1024, 1024, `<rect width="1024" height="1024" fill="#F4CFCB"/><circle cx="512" cy="620" r="430" fill="#F9E2DE"/>${heap(-60)}`, '#F4CFCB');
-await shot('assets/splash-icon.png', 1024, 1024, heap(-60));
+// App icon: the pig from the app (run tools/pig.py first) with a large coin in its slot, on the app's background. The splash screen is the pig alone.
+const pig = JSON.parse(fs.readFileSync('src/bank/pig.json')), pic = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
+const bank = (x, y, w, c) => { const [fx, fy, fw, fh] = pig.front.map(v => v * w), cx = x + w * pig.slotX, cy = y + w * pig.ratio * pig.slotY - c * 0.25;
+  return `<image href="${pic('assets/pig.png')}" x="${x}" y="${y}" width="${w}" height="${w * pig.ratio}"/>` + (c ? `<image href="${pic(path.join(dir, 'large.png'))}" x="${cx - c / 2}" y="${cy - c / 2}" width="${c}" height="${c}"/><image href="${pic('assets/pig-front.png')}" x="${x + fx}" y="${y + fy}" width="${fw}" height="${fh}"/>` : ''); };
+await shot('assets/icon.png', 1024, 1024, `<defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#FFFBF7"/><stop offset="1" stop-color="#F8E3DF"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#a)"/><path d="M0 640C220 540 380 560 560 650S880 730 1024 620V1024H0Z" fill="#F3D0CB"/>${bank(-22, 130, 1060, 275)}`, '#F8E3DF');
+await shot('assets/splash-icon.png', 1024, 1024, bank(0, 64, 1024, 0));
 await p.setViewportSize({ width: 64, height: 64 }); await p.setContent(`<body style="margin:0"><svg width="64" height="64" viewBox="0 0 32 32"><g transform="translate(16 16) scale(1.05)">${big}</g></svg>`); await p.screenshot({ path: 'assets/favicon.png', omitBackground: true });
 await b.close(); console.log('atlas', W, H, Object.keys(map).length);

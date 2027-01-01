@@ -1,21 +1,20 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useInset } from '../ui/inset';
 import { Bank, type BankHandle } from '../bank/Bank';
-import { coinSteps, costPerDay, daysBetween, habitOn, money, saved, streak, type Beta, type Goal, type Save, type Status } from '../engine/savings';
+import { coinSteps, daysBetween, money, saved, streak, type Goal, type Save, type Status } from '../engine/savings';
 import { feel } from '../native/feel';
 import { Calm, Hold, MAIN } from '../ui/Hold';
 import { shortDate } from '../ui/Month';
-import { Digits, Press, T } from '../ui/parts';
+import { Digits, T } from '../ui/parts';
 import { C } from '../ui/theme';
 import { Week, WEEK } from '../ui/Week';
 
 const PANEL = MAIN + 30, NUMBERS = 66;
-const chip = { height: 38, borderRadius: 19, paddingHorizontal: 15, backgroundColor: C.card, justifyContent: 'center' as const };
 
-export const Home = ({ save, today, active, width, height, setDay, setBeta, openCalendar }: { save: Save; today: string; active: boolean; width: number; height: number; setDay: (day: string, s: Status | null) => void; setBeta: (b: Beta) => void; openCalendar: () => void }) => {
-  const inset = useInset(), beta = save.beta, panel = PANEL + (beta ? 46 : 0), floor = height - panel;
-  const total = saved(save, today) + (beta?.coins ?? 0), days = streak(save, today), wait = daysBetween(today, save.quitDate);
+export const Home = ({ save, today, active, width, height, setDay, openCalendar }: { save: Save; today: string; active: boolean; width: number; height: number; setDay: (day: string, s: Status | null) => void; openCalendar: () => void }) => {
+  const inset = useInset(), floor = height - PANEL;
+  const total = saved(save, today), days = streak(save, today), wait = daysBetween(today, save.quitDate);
   const bank = useRef<BankHandle>(null), numbers = useRef<NumbersHandle>(null), shown = useRef(total), target = useRef(total), late = useRef<ReturnType<typeof setTimeout>>(undefined);
   const on = useRef(save); on.current = save;
 
@@ -35,34 +34,31 @@ export const Home = ({ save, today, active, width, height, setDay, setBeta, open
   }, [total, active]);
   useEffect(() => () => clearTimeout(late.current), []);
 
-  const yes = () => { feel.check(save); bank.current?.confetti(width / 2, floor + 30); setDay(today, 'free'); };
+  const fresh = useRef(false); // the button was just used, so it may move as it changes
+  const yes = () => { fresh.current = true; feel.check(save); bank.current?.confetti(width / 2, floor + 30); setDay(today, 'free'); };
   const fill = useCallback((d: string) => { feel.tap(on.current); setDay(d, 'free'); }, [setDay]);
 
   return (
     <View style={{ width, height }}>
       <View style={{ position: 'absolute', left: 0, right: 0, top: inset.top + 6 }} pointerEvents="box-none">
         <Week days={save.days} from={save.quitDate} today={today} width={width} onFill={fill} onOpen={openCalendar} />
-        <Numbers ref={numbers} start={shown.current} longest={total} days={wait > 0 ? wait : days} label={`${(wait > 0 ? wait : days) === 1 ? 'day' : 'days'} ${wait > 0 ? 'to go' : 'in a row'}`} width={width} currency={save.currency} goal={save.goal} test={beta?.coins ?? 0} />
+        <Numbers ref={numbers} start={shown.current} longest={total} days={wait > 0 ? wait : days} label={`${(wait > 0 ? wait : days) === 1 ? 'day' : 'days'} ${wait > 0 ? 'to go' : 'in a row'}`} width={width} currency={save.currency} goal={save.goal} />
       </View>
       {/* After the numbers, so the coins fall in front of them */}
       <Bank ref={bank} width={width} height={height} top={inset.top + 6 + WEEK + NUMBERS + (save.goal ? 16 : 6)} floor={floor} active={active} sound={save.sound} haptics={save.haptics} full={total > 0} onValue={(v, last, gap) => { if (last) clearTimeout(late.current); show(v, gap > 190 ? 150 : 0); }} />
 
       <View style={{ position: 'absolute', left: 22, right: 22, top: floor + 8 }}>
-        {wait > 0 ? <Calm text={`Starts ${shortDate(save.quitDate)}`} note={`${wait} ${wait === 1 ? 'day' : 'days'} to go`} />
-          : save.days[today] ? <Calm key="free" id="undo" text="Undo" note="Smoke-free today" onPress={() => { feel.tap(save); setDay(today, null); }} />
-          : <Hold key="hold" text="I'm smoke-free today" width={width - 44} on={save} onDone={yes} />}
+        {wait > 0 ? <Calm text={`Starts ${shortDate(save.quitDate)}`} label={`Starts ${shortDate(save.quitDate)}`} />
+          : save.days[today] ? <Calm key="free" id="undo" text="Undo" label="Undo. You are smoke-free today" fresh={fresh.current} onPress={() => { feel.tap(save); fresh.current = true; setDay(today, null); }} />
+          : <Hold key="hold" text="Hold if smoke-free" fresh={fresh.current} width={width - 44} on={save} onDone={yes} />}
       </View>
-      {beta ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ position: 'absolute', left: 0, right: 0, bottom: 4, height: 42 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 22, alignItems: 'center' }}>
-        {([['+1 day', 1], ['+1 month', 30], ['+1 year', 365]] as [string, number][]).map(([t, k]) => <Press key={t} id={'add' + t} onPress={() => setBeta({ ...beta, coins: Math.min(1e7, beta.coins + Math.round(costPerDay(habitOn(save, today)) * k)) })} style={chip}><T size={15} w="bold" color={C.berry}>{t}</T></Press>)}
-        {beta.coins ? <Press id="clear" onPress={() => setBeta({ ...beta, coins: 0 })} style={[chip, { backgroundColor: C.blush }]}><T size={15} w="bold">Remove test coins</T></Press> : null}
-      </ScrollView> : null}
     </View>
   );
 };
 
 type NumbersHandle = { show(value: number, ms: number): void };
 /** Savings and days in a row. Redrawn by itself for every coin, so the rest of the screen can rest. */
-const Numbers = forwardRef<NumbersHandle, { start: number; longest: number; days: number; label: string; width: number; currency: string; goal: Goal | null; test: number }>(function Numbers({ start, longest, days, label, width, currency, goal, test }, ref) {
+const Numbers = forwardRef<NumbersHandle, { start: number; longest: number; days: number; label: string; width: number; currency: string; goal: Goal | null }>(function Numbers({ start, longest, days, label, width, currency, goal }, ref) {
   const [{ value, ms }, set] = useState({ value: start, ms: 520 });
   useImperativeHandle(ref, () => ({ show: (value, ms) => set({ value, ms }) }), []);
   const size = Math.min(42, (width - 164) / (money(Math.max(longest, value), currency).length * 0.58)), low = { marginTop: -3 };
@@ -71,7 +67,7 @@ const Numbers = forwardRef<NumbersHandle, { start: number; longest: number; days
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 22, height: NUMBERS }}>
         <View>
           <View style={{ height: 50, justifyContent: 'flex-end' }}><Digits text={money(value, currency)} size={size} ms={ms} /></View>
-          <T size={14} w="bold" color={C.soft} style={low}>{test ? `with ${money(test, currency)} for testing` : goal ? `of ${money(goal.amount, currency)} saved` : 'saved'}</T>
+          <T size={14} w="bold" color={C.soft} style={low}>{goal ? `of ${money(goal.amount, currency)} saved` : 'saved'}</T>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <View style={{ height: 50, justifyContent: 'flex-end' }}><Digits text={String(days)} size={size} color={C.berry} /></View>

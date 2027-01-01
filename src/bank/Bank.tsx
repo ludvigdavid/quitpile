@@ -14,7 +14,7 @@ const useNativeDriver = Platform.OS !== 'web';
 /** The piggy bank in the middle, with the coins drawn over the whole screen without catching touches. */
 export const Bank = forwardRef<BankHandle, Props>(function Bank({ width, height, top, floor, active, sound, haptics, full, onValue }, ref) {
   const { ready, draw, view } = useSurface(width, height);
-  const room = floor - top, w = Math.min(width * 0.66, 300, (room * 0.78) / pig.ratio), h = w * pig.ratio, left = (width - w) / 2, y = top + (room - h) * 0.56;
+  const room = floor - top, w = Math.min(width * 0.74, 340, (room * 0.78) / pig.ratio), h = w * pig.ratio, left = (width - w) / 2, y = top + (room - h) * 0.56;
   const flow = useMemo(() => new Flow({ x: left + w * pig.slotX, y: y + h * pig.slotY }, w * 0.064), [left, w, y, h]);
   const press = useRef(new Animated.Value(0)).current, shake = useRef(new Animated.Value(0)).current;
   const now = useRef({ sound, haptics, onValue }); now.current = { sound, haptics, onValue };
@@ -61,9 +61,9 @@ export const Bank = forwardRef<BankHandle, Props>(function Bank({ width, height,
   const [fx, fy, fw, fh] = pig.front.map(v => v * w);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left, top: y, width: w, height: h }, move]}><Image source={require('../../assets/pig.png')} style={{ width: w, height: h }} /></Animated.View>
+      <Animated.View testID="pig-back" pointerEvents="none" style={[{ position: 'absolute', left, top: y, width: w, height: h }, move]}><Image source={require('../../assets/pig.png')} style={{ width: w, height: h }} /></Animated.View>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">{view}</View>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left, top: y, width: w, height: h }, move]}><Image source={require('../../assets/pig-front.png')} style={{ position: 'absolute', left: fx, top: fy, width: fw, height: fh }} /></Animated.View>
+      <Animated.View testID="pig-front" pointerEvents="none" style={[{ position: 'absolute', left, top: y, width: w, height: h }, move]}><Image source={require('../../assets/pig-front.png')} style={{ position: 'absolute', left: fx, top: fy, width: fw, height: fh }} /></Animated.View>
       <Pressable testID="pig" accessibilityRole="button" accessibilityLabel="Your piggy bank. Tap to shake it." onPressIn={rattle} disabled={!active} style={{ position: 'absolute', left: left + w * 0.08, top: y + h * 0.1, width: w * 0.84, height: h * 0.85 }} />
     </View>
   );

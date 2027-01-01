@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { useInset } from './inset';
+import { useInset, useMenu } from './inset';
 import Svg, { Path } from 'react-native-svg';
 import { C, F } from './theme';
 
@@ -55,9 +55,9 @@ export const Link = ({ text, onPress, id }: { text: string; onPress: () => void;
 );
 export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[s.card, style]}>{children}</View>;
 export const Page = ({ title, children }: { title: string; children: ReactNode }) => {
-  const i = useInset();
+  const i = useInset(), { tall } = useMenu();
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingTop: i.top + 18, paddingBottom: 36, gap: 16 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingTop: i.top + 18, paddingBottom: tall + 24, gap: 16 }} showsVerticalScrollIndicator={false}>
       <T size={32} w="heavy">{title}</T>{children}
     </ScrollView>
   );
