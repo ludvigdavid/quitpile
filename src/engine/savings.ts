@@ -12,6 +12,7 @@ export type Save = {
   reminder: { on: boolean; hour: number; minute: number };
   sound: boolean;
   haptics: boolean;
+  meter?: boolean; // shows the frame rate
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');

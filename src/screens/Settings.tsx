@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, Switch, View } from 'react-native';
-import Constants from 'expo-constants';
+import { version } from '../../package.json';
 import { addDays, changeHabit, CURRENCIES, habitOn, money, readNumber, type Save } from '../engine/savings';
 import { feel } from '../native/feel';
 import { askForReminders, remindersWork } from '../native/reminders';
@@ -42,8 +42,9 @@ export const Settings = ({ save, today, update, reset }: { save: Save; today: st
         <Toggle text="Sound" on={save.sound} onChange={sound => update(s => ({ ...s, sound }))} />
         <Toggle text="Haptics" on={save.haptics} onChange={haptics => update(s => ({ ...s, haptics }))} last />
       </Group>
+      <Group title="Testing"><Toggle text="Show frame rate" on={!!save.meter} onChange={meter => update(s => ({ ...s, meter }))} last /></Group>
       <Button quiet text="Start over" onPress={() => show('reset')} id="reset" />
-      <T size={14} color={C.soft} center>Quitpile {Constants.expoConfig?.version}. Everything is stored on this phone only.</T>
+      <T size={14} color={C.soft} center>Quitpile {version}. Everything is stored on this phone only.</T>
 
       <Sheet open={!!open} onClose={() => setOpen(null)} title={TITLES[kind]}>
         {kind === 'perDay' || kind === 'perPack' ? <><Stepper value={n} onChange={setN} max={100} id="n" />{fromToday}<Button text="Save" id="save" onPress={() => done(s => changeHabit(s, today, { [kind]: n }))} /></> : null}

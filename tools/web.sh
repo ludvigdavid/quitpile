@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Web preview in dist/, with relative addresses so it runs in any folder.
 set -e
-mkdir -p public && cp node_modules/canvaskit-wasm/bin/full/canvaskit.wasm public/canvaskit.wasm
 npx expo export --platform web
 cd dist
 sed -i 's#\(src\|href\)="/#\1="./#g; s#width=device-width, initial-scale=1, shrink-to-fit=no#width=device-width, initial-scale=1, viewport-fit=cover#' index.html

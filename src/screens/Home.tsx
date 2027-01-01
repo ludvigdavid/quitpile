@@ -50,7 +50,7 @@ export const Home = ({ save, today, active, width, height, setDay }: { save: Sav
         {save.goal ? <View style={{ width: width * 0.56, marginTop: 14, gap: 6 }}><Bar part={total / save.goal.amount} /><T size={14} w="bold" color={C.soft} center>{total >= save.goal.amount ? `${save.goal.name || 'Goal'} reached` : `${save.goal.name || 'Goal'}: ${money(save.goal.amount, save.currency)}`}</T></View> : null}
       </View>
 
-      <Pile ref={pile} width={width} height={height} floor={floor} start={shown.current} active={active} sound={save.sound} haptics={save.haptics} />
+      <Pile ref={pile} width={width} height={height} floor={floor} start={shown.current} active={active} sound={save.sound} haptics={save.haptics} meter={save.meter} />
 
       <View style={{ position: 'absolute', left: 22, right: 22, top: floor, height: PANEL, justifyContent: 'center' }} pointerEvents="box-none">
         {wait > 0 ? <T size={17} w="bold" color={C.soft} center>Your first coins drop on {longDate(save.quitDate)}.</T>

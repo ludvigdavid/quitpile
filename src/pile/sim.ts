@@ -7,7 +7,7 @@ export const STEP = 1000 / 60;
 const AREA: Record<Kind, number> = { coin: 660, bill: 1200, bag: 1800, bar: 1300 };
 const KINDS: Kind[] = ['bar', 'bag', 'bill', 'coin'];
 
-export type Item = { body: Matter.Body; kind: Kind; ox: number; oy: number; rest: number; flip: number; speed: number; dying: number };
+export type Item = { body: Matter.Body; kind: Kind; ox: number; oy: number; rest: number; flip: number; speed: number; dying: number; px: number; py: number; pa: number };
 export type Bit = { x: number; y: number; vx: number; vy: number; a: number; va: number; size: number; life: number; colour: number; flip: number; star: boolean };
 type Drop = { kind: Kind; at: number; x?: number; y?: number };
 
@@ -21,6 +21,9 @@ export class Sim {
   private want: Pile | null = null; // swap to this once all drops have landed
   private swapAt = 0;
   private carry = 0;
+  private cost = 1; // what a step takes on this phone, in ms
+  /** How far we are between the last two steps, 0 to 1. */
+  between = 1;
   onHit: (kind: Kind, force: number) => void = () => {};
   onSwap: () => void = () => {};
 
@@ -86,7 +89,7 @@ export class Sim {
     Body.setAngle(body, (Math.random() - 0.5) * (kind === 'coin' ? 1.6 : 0.5));
     Body.setVelocity(body, { x: (Math.random() - 0.5) * 3, y: x === undefined ? 5 : -2 });
     Composite.add(this.engine.world, body);
-    this.items.push({ body, kind, ox, oy, rest: [0, 0, 0, 1, 1, 2][Math.floor(Math.random() * 6)], flip: Math.random() * 6, speed: 0.16 + Math.random() * 0.2, dying: 0 });
+    this.items.push({ body, kind, ox, oy, rest: [0, 0, 0, 1, 1, 2][Math.floor(Math.random() * 6)], flip: Math.random() * 6, speed: 0.16 + Math.random() * 0.2, dying: 0, px, py, pa: body.angle });
   }
   private swap() {
     const p = this.want!; this.want = null;
@@ -116,14 +119,14 @@ export class Sim {
   private top() { return this.items.reduce((a, i) => (i.body.position.y > 0 ? Math.min(a, i.body.bounds.min.y) : a), this.floor - 60); }
 
   confetti(x: number, y: number) {
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < 90; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.1, v = 9 + Math.random() * 15;
       this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 1.15, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, size: 0.8 + Math.random() * 0.7, life: 130 + Math.random() * 60, colour: i % 5, flip: Math.random() * 6, star: false });
     }
   }
   tilt(gx: number, gy: number) {
     const g = this.engine.gravity, y = Math.max(0.35, Math.min(1, gy)), x = Math.max(-1, Math.min(1, gx));
-    if (Math.abs(g.x - x) + Math.abs(g.y - y) < 0.07) return;
+    if (Math.abs(g.x - x) + Math.abs(g.y - y) < 0.1) return;
     g.x = x; g.y = y; this.wake();
   }
   /** A tap makes the money jump. */
@@ -151,21 +154,26 @@ export class Sim {
   wake() { for (const i of this.items) Sleeping.set(i.body, false); }
   get busy() { return this.queue.length > 0 || this.want !== null || this.bits.length > 0 || this.items.some(i => i.dying > 0 || !i.body.isSleeping); }
 
-  /** Moves the world forward by the time since the last frame. Never more than two steps, so a slow phone slows down instead of freezing. */
+  /** Moves the world forward by the time since the last frame. Catches up after a slow frame as long as the steps themselves are cheap. */
   advance(ms: number) {
-    this.carry = Math.min(this.carry + ms, STEP * 2.01);
-    while (this.carry >= STEP - 0.5) { this.carry = Math.max(0, this.carry - STEP); this.step(); }
+    const most = Math.max(1, Math.min(4, Math.floor(12 / this.cost)));
+    this.carry = Math.min(this.carry + ms, STEP * (most + 0.99));
+    const n = Math.floor(this.carry / STEP), t = Date.now();
+    for (let i = 0; i < n; i++) this.step();
+    if (n) this.cost += (Math.max(0.5, (Date.now() - t) / n) - this.cost) * 0.1;
+    this.carry -= n * STEP; this.between = this.carry / STEP;
   }
   step() {
     this.time += STEP;
     while (this.queue.length && this.queue[0].at <= this.time) this.add(this.queue.shift()!);
     if (this.want && this.time >= this.swapAt && !this.queue.length) this.swap();
+    for (const i of this.items) { i.px = i.body.position.x; i.py = i.body.position.y; i.pa = i.body.angle; }
     Engine.update(this.engine, STEP);
     const w = this.engine.world;
     for (const i of this.items) {
       const { position: p, speed } = i.body;
       if (i.dying) { i.dying -= 0.07; if (i.dying <= 0) Composite.remove(w, i.body); }
-      else if (p.y > this.floor + 30 || p.x < -30 || p.x > this.w + 30) Body.setPosition(i.body, { x: this.w / 2, y: -40 });
+      else if (p.y > this.floor + 30 || p.x < -30 || p.x > this.w + 30) { Body.setPosition(i.body, { x: this.w / 2, y: -40 }); i.px = this.w / 2; i.py = -40; }
       else if (i.kind === 'coin' && speed < 2.5 && p.y > 0) Body.setAngularVelocity(i.body, i.body.angularVelocity * 0.8); // coins don't roll for ever, so they heap up
       if (speed > 2.5 && i.kind === 'coin') i.flip += i.speed;
       else i.flip += (Math.round(i.flip / Math.PI) * Math.PI - i.flip) * 0.25; // turns its face to us as it lands

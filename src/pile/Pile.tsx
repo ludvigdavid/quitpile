@@ -1,25 +1,21 @@
-import { Canvas, Picture, Skia, useImage, FilterMode, MipmapMode, BlendMode, type SkPicture, type SkRSXform, type SkRect } from '@shopify/react-native-skia';
 import { Accelerometer } from 'expo-sensors';
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
-import { useSharedValue } from 'react-native-reanimated';
+import { T } from '../ui/parts';
+import { C } from '../ui/theme';
 import { feel } from '../native/feel';
-import atlas from './atlas.json';
 import { Sim } from './sim';
+import { useSurface } from './surface';
 
 export type PileHandle = { rain(coins: number, total: number, delay?: number): void; settle(total: number): void; fill(total: number): void; confetti(x: number, y: number): void; wake(): void };
-type Props = { width: number; height: number; floor: number; start: number; active: boolean; sound: boolean; haptics: boolean };
+type Props = { width: number; height: number; floor: number; start: number; active: boolean; sound: boolean; haptics: boolean; meter?: boolean };
 
-const P = atlas.pixelsPerPoint;
-const RECTS: Record<string, SkRect> = {}, SIZE: Record<string, number[]> = atlas.sprites;
-const rect = (name: string) => (RECTS[name] ??= Skia.XYWHRect(SIZE[name][0], SIZE[name][1], SIZE[name][2], SIZE[name][3]));
 const web = Platform.OS === 'web';
 
 /** The money, drawn over the whole screen without catching touches, plus a touch surface from the top to the floor. */
-export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height, floor, start, active, sound, haptics }, ref) {
-  const image = useImage(require('../../assets/atlas.png'));
-  const empty = useMemo(() => draw(null, null, width, height), [width, height]);
-  const picture = useSharedValue<SkPicture>(empty);
+export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height, floor, start, active, sound, haptics, meter }, ref) {
+  const { ready, draw, view } = useSurface(width, height);
+  const [reading, setReading] = useState('');
   const first = useRef(start);
   const sim = useMemo(() => { const s = new Sim(width, floor); s.fill(first.current); return s; }, [width, floor]);
   const set = useRef({ sound, haptics }); set.current = { sound, haptics };
@@ -41,14 +37,21 @@ export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height,
 
   // Runs only while something moves, so a resting pile costs no battery.
   useEffect(() => {
-    if (!image || !active) return;
+    if (!ready || !active) return;
     let id = 0, prev = 0, still = 0;
-    const old: SkPicture[] = [];
+    const m = { frames: 0, since: 0, physics: 0, drawing: 0, worst: 0 };
     const frame = (now: number) => {
-      sim.advance(prev ? now - prev : 16.7); prev = now;
-      const pic = draw(sim, image, width, height);
-      picture.value = pic;
-      if (web) { old.push(pic); if (old.length > 4) old.shift()!.dispose(); }
+      const gap = prev ? now - prev : 16.7, a = meter ? performance.now() : 0;
+      sim.advance(gap); prev = now;
+      const b = meter ? performance.now() : 0;
+      draw(sim);
+      if (meter) {
+        m.frames++; m.since += gap; m.physics += b - a; m.drawing += performance.now() - b; m.worst = Math.max(m.worst, gap);
+        if (m.since > 500) {
+          setReading(`${Math.round(m.frames * 1000 / m.since)} fps, slowest frame ${Math.round(m.worst)} ms\nphysics ${(m.physics / m.frames).toFixed(1)} ms, drawing ${(m.drawing / m.frames).toFixed(1)} ms, ${sim.items.length} objects`);
+          m.frames = m.since = m.physics = m.drawing = m.worst = 0;
+        }
+      }
       still = sim.busy ? 0 : still + 1;
       id = still > 20 ? 0 : requestAnimationFrame(frame);
     };
@@ -56,7 +59,7 @@ export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height,
     wakeLoop.current = go; go();
     const sub = AppState.addEventListener('change', s => { if (s === 'active') go(); });
     return () => { wakeLoop.current = () => {}; sub.remove(); cancelAnimationFrame(id); };
-  }, [sim, image, active, width, height, picture]);
+  }, [sim, ready, draw, active, meter]);
 
   // Tilting the phone moves the money.
   useEffect(() => {
@@ -91,32 +94,9 @@ export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height,
         }}
       />
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Canvas style={{ width, height }}><Picture picture={picture} /></Canvas>
+        {view}
+        {meter && reading ? <View style={{ position: 'absolute', left: 10, top: floor - 50, backgroundColor: 'rgba(255,255,255,.85)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}><T size={13} w="bold" color={C.berry}>{reading}</T></View> : null}
       </View>
     </View>
   );
 });
-
-const paint = Skia.Paint();
-function draw(sim: Sim | null, image: ReturnType<typeof useImage>, w: number, h: number): SkPicture {
-  const rec = Skia.PictureRecorder(), canvas = rec.beginRecording(Skia.XYWHRect(0, 0, w, h));
-  if (sim && image) {
-    const src: SkRect[] = [], dst: SkRSXform[] = [];
-    const put = (name: string, x: number, y: number, angle: number, scale: number) => {
-      const r = SIZE[name], s = scale / P, c = Math.cos(angle) * s, n = Math.sin(angle) * s, cx = r[2] / 2, cy = r[3] / 2;
-      src.push(rect(name)); dst.push(Skia.RSXform(c, n, x - c * cx + n * cy, y - n * cx - c * cy));
-    };
-    for (const i of sim.items) {
-      const { position: p, angle: a } = i.body, c = Math.cos(a), s = Math.sin(a);
-      const tilt = Math.round(Math.abs(Math.sin(i.flip)) * 7);
-      put(i.kind === 'coin' ? 'coin' + Math.max(tilt, i.rest) : i.kind, p.x + i.ox * c - i.oy * s, p.y + i.ox * s + i.oy * c, a, sim.scale * (i.dying || 1));
-    }
-    for (const b of sim.bits) {
-      const size = b.size * Math.min(1, b.life / 20);
-      if (b.star) put('star', b.x, b.y, b.a, size);
-      else put(`conf${b.colour}_${[0, 1, 2][Math.min(2, Math.floor(Math.abs(Math.sin(b.flip)) * 3))]}`, b.x, b.y, b.a, size);
-    }
-    if (src.length) canvas.drawAtlas(image, src, dst, paint, BlendMode.Src, undefined, { filter: FilterMode.Linear, mipmap: MipmapMode.None });
-  }
-  return rec.finishRecordingAsPicture();
-}
