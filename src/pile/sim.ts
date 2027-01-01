@@ -27,7 +27,8 @@ export class Sim {
   onHit: (kind: Kind, force: number) => void = () => {};
   onSwap: () => void = () => {};
 
-  constructor(public w: number, public floor: number) {
+  /** high: how many points above the floor are free for the pile. */
+  constructor(public w: number, public floor: number, private high: number) {
     const o = { isStatic: true, friction: 0.6, restitution: 0.1 };
     Composite.add(this.engine.world, [
       Bodies.rectangle(w / 2, floor + 200, w + 800, 400, o),
@@ -70,8 +71,8 @@ export class Sim {
 
   private rescale(p: Pile) {
     const area = KINDS.reduce((a, k) => a + p[k] * AREA[k], 0) / 0.8;
-    const room = this.w * Math.min(270, this.floor * 0.43);
-    const s = Math.max(0.5, Math.min(1.45, Math.sqrt(room / Math.max(1, area))));
+    const room = this.w * Math.min(270, this.high * 0.72);
+    const s = Math.max(0.42, Math.min(1.45, Math.sqrt(room / Math.max(1, area))));
     const f = s / this.scale;
     if (Math.abs(f - 1) < 0.05) return;
     for (const i of this.items) { Body.scale(i.body, f, f); i.ox *= f; i.oy *= f; }

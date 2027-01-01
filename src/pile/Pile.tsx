@@ -8,16 +8,16 @@ import { Sim } from './sim';
 import { useSurface } from './surface';
 
 export type PileHandle = { rain(coins: number, total: number, delay?: number): void; settle(total: number): void; fill(total: number): void; confetti(x: number, y: number): void; wake(): void };
-type Props = { width: number; height: number; floor: number; start: number; active: boolean; sound: boolean; haptics: boolean; meter?: boolean };
+type Props = { width: number; height: number; floor: number; /** Where the texts above the pile end. */ top: number; start: number; active: boolean; sound: boolean; haptics: boolean; meter?: boolean };
 
 const web = Platform.OS === 'web';
 
 /** The money, drawn over the whole screen without catching touches, plus a touch surface from the top to the floor. */
-export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height, floor, start, active, sound, haptics, meter }, ref) {
+export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height, floor, top, start, active, sound, haptics, meter }, ref) {
   const { ready, draw, view } = useSurface(width, height);
   const [reading, setReading] = useState('');
   const first = useRef(start);
-  const sim = useMemo(() => { const s = new Sim(width, floor); s.fill(first.current); return s; }, [width, floor]);
+  const sim = useMemo(() => { const s = new Sim(width, floor, floor - top); s.fill(first.current); return s; }, [width, floor, top]);
   const set = useRef({ sound, haptics }); set.current = { sound, haptics };
   const wakeLoop = useRef(() => {});
   const asked = useRef(false), last = useRef({ x: 0, y: 0, moved: 0 });

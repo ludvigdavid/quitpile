@@ -16,6 +16,7 @@ export const Home = ({ save, today, active, width, height, setDay }: { save: Sav
   const inset = useSafeAreaInsets(), floor = height - PANEL;
   const pile = useRef<PileHandle>(null), shown = useRef(notSmoked(save, today));
   const coins = notSmoked(save, today), total = saved(save, today), days = streak(save, today), missing = unanswered(save, today), status = save.days[today];
+  const showGoal = !!save.goal && floor - inset.top > 400; // very short screens keep the room for the pile
   const wait = daysBetween(today, save.quitDate);
   const [oneByOne, setOne] = useState(false);
 
@@ -35,7 +36,7 @@ export const Home = ({ save, today, active, width, height, setDay }: { save: Sav
     list.forEach(d => setDay(d, 'free'));
   };
   const ask = missing[0], all = missing.length > 1 && !oneByOne;
-  const question = all ? `Were you smoke-free the last ${missing.length} days?` : ask === addDays(today, -1) ? 'Were you smoke-free yesterday?' : ask ? `Were you smoke-free on ${longDate(ask)}?` : '';
+  const question = all ? (daysBetween(ask, today) === missing.length ? `Were you smoke-free the last ${missing.length} days?` : `${missing.length} days have no answer. Were you smoke-free on all of them?`) : ask === addDays(today, -1) ? 'Were you smoke-free yesterday?' : ask ? `Were you smoke-free on ${longDate(ask)}?` : '';
 
   return (
     <View style={{ width, height }}>
@@ -47,15 +48,15 @@ export const Home = ({ save, today, active, width, height, setDay }: { save: Sav
         <View style={{ backgroundColor: C.card, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 7, marginTop: 4 }}>
           <T size={15} w="heavy" color={C.berry}>{days ? `${days} ${days === 1 ? 'day' : 'days'} smoke-free` : wait > 0 ? `${wait} ${wait === 1 ? 'day' : 'days'} to go` : freeDays(save, today).length ? 'A new streak starts now' : 'Your first day'}</T>
         </View>
-        {save.goal ? <View style={{ width: width * 0.56, marginTop: 14, gap: 6 }}><Bar part={total / save.goal.amount} /><T size={14} w="bold" color={C.soft} center>{total >= save.goal.amount ? `${save.goal.name || 'Goal'} reached` : `${save.goal.name || 'Goal'}: ${money(save.goal.amount, save.currency)}`}</T></View> : null}
+        {showGoal && save.goal ? <View style={{ width: width * 0.56, marginTop: 14, gap: 6 }}><Bar part={total / save.goal.amount} /><T size={14} w="bold" color={C.soft} center>{total >= save.goal.amount ? `${save.goal.name || 'Goal'} reached` : `${save.goal.name || 'Goal'}: ${money(save.goal.amount, save.currency)}`}</T></View> : null}
       </View>
 
-      <Pile ref={pile} width={width} height={height} floor={floor} start={shown.current} active={active} sound={save.sound} haptics={save.haptics} meter={save.meter} />
+      <Pile ref={pile} width={width} height={height} floor={floor} top={inset.top + (showGoal ? 215 : 165)} start={shown.current} active={active} sound={save.sound} haptics={save.haptics} meter={save.meter} />
 
       <View style={{ position: 'absolute', left: 22, right: 22, top: floor, height: PANEL, justifyContent: 'center' }} pointerEvents="box-none">
         {wait > 0 ? <T size={17} w="bold" color={C.soft} center>Your first coins drop on {longDate(save.quitDate)}.</T>
           : ask ? <View style={{ gap: 14 }}>
-            <T size={18} w="heavy" center>{question}</T>
+            <T size={question.length > 40 ? 16 : 18} w="heavy" center>{question}</T>
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ flex: 1 }}><Button quiet id="no" text={all ? 'Not all' : 'No'} onPress={() => (all ? setOne(true) : setDay(ask, 'slip'))} /></View>
               <View style={{ flex: 1 }}><Button id="yes" text={all ? 'Yes, all' : 'Yes'} onPress={() => yes(all ? missing : [ask])} /></View>
