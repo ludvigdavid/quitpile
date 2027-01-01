@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import { Press, T } from './parts';
-import { C, F } from './theme';
+import { useTaste } from './taste';
+import { C } from './theme';
 
 /** Minus and plus around a number that can also be typed. */
 export const Stepper = ({ value, onChange, min = 1, max = 99, id }: { value: number; onChange: (n: number) => void; min?: number; max?: number; id?: string }) => {
-  const [text, setText] = useState<string | null>(null);
+  const { font } = useTaste(), [text, setText] = useState<string | null>(null);
   const clamp = (n: number) => Math.max(min, Math.min(max, n));
   const key = (sign: string, d: number) => (
     <Press onPress={() => { setText(null); onChange(clamp(value + d)); }} label={sign === '+' ? 'More' : 'Fewer'} id={id && id + sign} style={s.round}><T size={30}  color={C.berry} center style={{ lineHeight: 36 }}>{sign}</T></Press>
@@ -13,18 +14,21 @@ export const Stepper = ({ value, onChange, min = 1, max = 99, id }: { value: num
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
       {key('−', -1)}
-      <TextInput testID={id} value={text ?? String(value)} inputMode="numeric" selectTextOnFocus maxLength={3} style={[s.big, { width: 110 }]} accessibilityLabel="Number"
+      <TextInput testID={id} value={text ?? String(value)} inputMode="numeric" selectTextOnFocus maxLength={3} style={[s.big, { width: 110, fontFamily: font.heavy }]} accessibilityLabel="Number"
           onChangeText={t => { const d = t.replace(/\D/g, ''); setText(d); if (d && Number(d) >= min) onChange(clamp(Number(d))); }} onBlur={() => setText(null)} />
       {key('+', 1)}
     </View>
   );
 };
-export const AmountInput = ({ text, onText, currency, id, auto }: { text: string; onText: (t: string) => void; currency: string; id?: string; auto?: boolean }) => (
+export const AmountInput = ({ text, onText, currency, id, auto }: { text: string; onText: (t: string) => void; currency: string; id?: string; auto?: boolean }) => {
+  const { font } = useTaste();
+  return (
   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-    <TextInput testID={id} value={text} onChangeText={onText} inputMode="decimal" autoFocus={auto} selectTextOnFocus maxLength={9} placeholder="0" placeholderTextColor={C.rose} style={[s.big, { width: 190 }]} accessibilityLabel={`Amount in ${currency}`} />
+    <TextInput testID={id} value={text} onChangeText={onText} inputMode="decimal" autoFocus={auto} selectTextOnFocus maxLength={9} placeholder="0" placeholderTextColor={C.rose} style={[s.big, { width: 190, fontFamily: font.heavy }]} accessibilityLabel={`Amount in ${currency}`} />
     <T size={24} w="heavy" color={C.soft}>{currency}</T>
   </View>
-);
+  );
+};
 export const Chips = <V extends string>({ items, value, onPick }: { items: readonly V[]; value: V; onPick: (v: V) => void }) => (
   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
     {items.map(x => <Press key={x} onPress={() => onPick(x)} selected={x === value} style={[s.chip, x === value && { backgroundColor: C.berry }]}><T size={16}  color={x === value ? '#fff' : C.ink}>{x}</T></Press>)}
@@ -35,6 +39,6 @@ export const Chips = <V extends string>({ items, value, onPick }: { items: reado
 const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {};
 const s = StyleSheet.create({
   round: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.blush, alignItems: 'center', justifyContent: 'center' },
-  big: { fontFamily: F.heavy, fontSize: 34, color: C.ink, textAlign: 'center', padding: 4, borderRadius: 16, backgroundColor: C.card, ...noOutline },
+  big: { fontSize: 34, color: C.ink, textAlign: 'center', padding: 4, borderRadius: 16, backgroundColor: C.card, ...noOutline },
   chip: { minWidth: 48, height: 42, borderRadius: 21, paddingHorizontal: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
 });

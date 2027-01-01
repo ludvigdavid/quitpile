@@ -4,15 +4,15 @@ import { AppState } from 'react-native';
 import { upgrade, type Save } from './engine/time';
 
 const KEY = 'quitpile', OLD = 'quitpile-piggy'; // OLD: a piggy bank save as it was, in case that version is wanted again
-/** The time now, every second while the app is open. */
-export const useNow = () => {
+/** The time now, every second or every whole minute, while the app is open. */
+export const useNow = (every: 1000 | 60000) => {
   const [now, set] = useState(Date.now);
   useEffect(() => {
     let id: ReturnType<typeof setTimeout>;
-    const tick = () => { clearTimeout(id); set(Date.now()); id = setTimeout(tick, 1000); };
+    const tick = () => { clearTimeout(id); const t = Date.now(); set(t); id = setTimeout(tick, every - (t % every) + 5); };
     tick(); const sub = AppState.addEventListener('change', s => { if (s === 'active') tick(); });
     return () => { clearTimeout(id); sub.remove(); };
-  }, []);
+  }, [every]);
   return now;
 };
 export const useSave = () => {

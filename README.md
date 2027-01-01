@@ -1,6 +1,6 @@
 # Quitpile
 
-Your time without smoking in large letters, counting up. Scroll down for your lungs, your money and a calendar of smoke-free days.
+Your time without smoking in large letters, counting up. Swipe down for your lungs, your money and a calendar of smoke-free days.
 
 - iPhone app made with Expo (SDK 58). Everything is stored on the phone, no accounts.
 - `npm install`, then `npm run check` (types and tests) and `npm run web:build` (preview in `dist/`).

@@ -2,12 +2,16 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useInset } from './inset';
 import Svg, { Path } from 'react-native-svg';
-import { C, F } from './theme';
+import { useTaste } from './taste';
+import { C } from './theme';
 
+/** Slanted letters reach a little outside their line, and browsers cut that off. */
+const UNCUT = (Platform.OS === 'web' ? { overflow: 'visible', textOverflow: 'clip' } : {}) as TextStyle;
 const native = Platform.OS !== 'web';
-export const T = ({ children, size = 16, w = 'bold', color = C.ink, center, fixed, style, onPress }: { onPress?: () => void; children: ReactNode; size?: number; w?: keyof typeof F; color?: string; center?: boolean; /** Already as large as fits. */ fixed?: boolean; style?: StyleProp<TextStyle> }) => (
-  <Text onPress={onPress} maxFontSizeMultiplier={fixed ? 1 : 1.25} numberOfLines={fixed ? 1 : undefined} style={[{ fontFamily: F[w], fontSize: size, lineHeight: size * (fixed ? 1.2 : 1.3), color, textAlign: center ? 'center' : 'auto' }, style]}>{children}</Text>
-);
+export const T = ({ children, size = 16, w = 'bold', color = C.ink, center, fixed, exact, style, onPress }: { /** On a page that must fit the screen: doesn't grow with the phone's text size. */ exact?: boolean; onPress?: () => void; children: ReactNode; size?: number; w?: 'bold' | 'heavy'; color?: string; center?: boolean; /** Already as large as fits. */ fixed?: boolean; style?: StyleProp<TextStyle> }) => {
+  const { font } = useTaste(), big = fixed && w === 'heavy', px = fixed ? size : size * font.scale;
+  return <Text onPress={onPress} maxFontSizeMultiplier={fixed || exact ? 1 : 1.25} numberOfLines={fixed ? 1 : undefined} style={[{ fontFamily: big ? font.huge : font[w], fontSize: px, lineHeight: size * (fixed ? 1.2 : 1.3), color, textAlign: center ? 'center' : 'auto' }, big ? UNCUT : null, style]}>{children}</Text>;
+};
 
 /** A number where only the digits that changed glide into their new value. */
 export const Digits = ({ text, size, color = C.ink, ms = 520 }: { text: string; size: number; color?: string; /** 0: changes at once. */ ms?: number }) => {
@@ -19,7 +23,7 @@ export const Digits = ({ text, size, color = C.ink, ms = 520 }: { text: string; 
   );
 };
 const Digit = ({ c, size, color, ms }: { c: string; size: number; color: string; ms: number }) => {
-  const [pair, setPair] = useState({ now: c, before: '' });
+  const { font } = useTaste(), [pair, setPair] = useState({ now: c, before: '' });
   const v = useRef(new Animated.Value(1)).current;
   if (pair.now !== c) setPair({ now: c, before: ms ? pair.now : '' });
   useEffect(() => {
@@ -27,11 +31,11 @@ const Digit = ({ c, size, color, ms }: { c: string; size: number; color: string;
     v.setValue(0);
     Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
   }, [pair, v]); // ms belongs to the change, it doesn't start one
-  const st = { fontFamily: F.heavy, fontSize: size, lineHeight: size * 1.2, color, fontVariant: ['tabular-nums' as const] };
+  const st = { fontFamily: font.huge, fontSize: size, lineHeight: size * 1.2, color, fontVariant: ['tabular-nums' as const] };
   return (
-    <View style={{ overflow: 'hidden', height: size * 1.2 }}>
-      <Animated.Text maxFontSizeMultiplier={1} style={[st, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [size * 0.16, 0] }) }] }]}>{pair.now}</Animated.Text>
-      {pair.before ? <Animated.Text maxFontSizeMultiplier={1} style={[st, { position: 'absolute', left: 0, opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.16] }) }] }]}>{pair.before}</Animated.Text> : null}
+    <View style={{ height: size * 1.2 }}>
+      <Animated.Text maxFontSizeMultiplier={1} style={[st, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [size * 0.3, 0] }) }] }]}>{pair.now}</Animated.Text>
+      {pair.before ? <Animated.Text maxFontSizeMultiplier={1} style={[st, { position: 'absolute', left: 0, opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.3] }) }] }]}>{pair.before}</Animated.Text> : null}
     </View>
   );
 };
@@ -67,6 +71,7 @@ export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClo
 };
 
 const PATHS = {
+  gear: `M${Array.from({ length: 32 }, (_, i) => { const a = ((i - 1.5) * Math.PI) / 16, r = i % 4 === 1 || i % 4 === 2 ? 10.3 : 7.7; return `${(12 + r * Math.sin(a)).toFixed(2)} ${(12 - r * Math.cos(a)).toFixed(2)}`; }).join('L')}ZM15.200 12a3.200 3.200 0 1 1-6.400 0a3.200 3.200 0 1 1 6.400 0Z`,
   down: 'M5.500 9.500 12 16l6.500-6.500', check: 'M5 12.500 10 17.500 19.500 7',
   left: 'M14.500 5.500 8 12l6.500 6.500', right: 'M9.500 5.500 16 12l-6.500 6.500',
 };

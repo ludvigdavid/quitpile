@@ -1,39 +1,44 @@
-import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
-import { Nunito_900Black } from '@expo-google-fonts/nunito/900Black';
-import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Animated, PanResponder, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { firstDay, key, mark, parts } from './engine/time';
+import { clock, counted, firstDay, key, mark } from './engine/time';
 import { useNow, useSave } from './store';
 import { Bands } from './ui/Bands';
 import { Calendar } from './ui/Calendar';
+import { Dots } from './ui/Dots';
+import { Drifter } from './ui/Drifter';
 import { colourEdge } from './ui/edge';
 import { useInset } from './ui/inset';
 import { Loading } from './ui/Loading';
 import { lookOf, LOOKS } from './ui/looks';
 import { Lungs } from './ui/Lungs';
 import { Menu, type MenuPage } from './ui/Menu';
-import { T } from './ui/parts';
-import { Section } from './ui/Section';
+import { Icon } from './ui/parts';
+import { Section, SNAP, useRoom } from './ui/Section';
 import { Stats } from './ui/Stats';
-import { Appear, Time, topsFor } from './ui/Time';
+import { fontOf, loadFont, PACES, paceOf, Taste } from './ui/taste';
+import { Appear, Clock, Time, topsFor } from './ui/Time';
 import { Today } from './ui/Today';
 import { noMarking } from './ui/touch';
 import { Welcome } from './ui/Welcome';
 
 noMarking();
+/** A keyboard may make the page lower. The pages keep their height then. */
+const typing = () => Platform.OS === 'web' && document.activeElement?.tagName === 'INPUT';
 export default function App() {
   return <SafeAreaProvider><StatusBar style="light" /><Main /></SafeAreaProvider>;
 }
 function Main() {
-  const [fonts, fontError] = useFonts({ Nunito_700Bold, Nunito_900Black }), [save, put] = useSave(), now = useNow(), inset = useInset();
+  const [fonts, setFonts] = useState(false), [save, put] = useSave(), inset = useInset();
   const [box, setBox] = useState({ w: 0, h: 0 }), [shown, setShown] = useState(false), [menu, setMenu] = useState<MenuPage | null>(null), [part, setPart] = useState(0);
-  const starts = useRef([0, 9e9, 9e9, 9e9]).current, look = lookOf(save?.look ?? ''), ready = (fonts || !!fontError) && save !== undefined && box.w > 0;
+  const now = useNow(part < 2 ? 1000 : 60000), at = useRef(new Animated.Value(0)).current, pages = useRef<ScrollViewInstance>(null); // money and the calendar need no seconds
+  const look = lookOf(save?.look ?? ''), ready = fonts && save !== undefined && box.w > 0;
+  const font = fontOf(save?.font), pace = PACES[paceOf(save?.pace)], taste = useMemo(() => ({ font, pace }), [font, pace]), known = save !== undefined;
+  useEffect(() => { if (known) loadFont(font).catch(() => {}).then(() => setFonts(true)); }, [known]); // only her font, so the page opens fast
   const latest = useRef(save); latest.current = save;
-  const tall = box.h - 34 - Math.round(inset.bottom * 0.6), end = tall - 104, // the next part's wave peeks in below, so there is more to see
-    colours = [look.bands[0], look.bands[2], look.bands[1], look.bands[0]], list = save ? parts(save.since, now) : [], today = key(new Date(now)), minute = Math.floor(now / 6e4) * 6e4;
+  const room = useRoom(), rest = useRoom(true), end = box.h - room.bottom - 106, tall = box.h - room.top - room.bottom,
+    colours = [look.bands[0], look.bands[2], look.bands[1], look.bands[0]], list = save ? counted(save, now) : [], today = key(new Date(now)), line = save ? clock(save, now) : null, minute = Math.floor(now / 6e4) * 6e4;
   const onDay = useCallback((d: string) => { const s = latest.current; if (s) put(mark(s, d)); }, [put]), habits = useCallback(() => setMenu('habits'), []);
   useEffect(() => { if (save !== undefined) colourEdge(colours[part], [look.bands[0], look.bands[1], look.bands[2], look.page, look.on[0]]); }, [part, look, save === undefined]);
 
@@ -45,34 +50,37 @@ function Main() {
     onPanResponderRelease: (_, g) => { const s = latest.current; if (s && Math.abs(g.dx) > 45) put({ ...s, look: LOOKS[(LOOKS.indexOf(lookOf(s.look)) + (g.dx < 0 ? 1 : LOOKS.length - 1)) % LOOKS.length].name }); },
   }), [put]);
 
-  const tops = !shown ? [box.h * 0.79, box.h * 0.89] : save ? topsFor(list.length, end, inset.top) : [box.h * 0.66, box.h * 0.83], last = shown && save ? end : box.h + 30, high = save && shown ? tall : box.h;
+  const tops = !shown ? [box.h * 0.79, box.h * 0.89] : save ? topsFor(list.length, end, inset.top) : [box.h * 0.66, box.h * 0.83], last = shown && save ? end : box.h + 30;
   return (
-    <View style={{ flex: 1, backgroundColor: look.bands[0], alignItems: 'center' }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 480, overflow: 'hidden' }} onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; setBox(b => (b.w === w && b.h >= h ? b : { w, h })); }}>
+    <Taste value={taste}><View style={{ flex: 1, backgroundColor: look.bands[0], alignItems: 'center' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 480, overflow: 'hidden' }} onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!typing()) setBox(b => (b.w === w && b.h === h ? b : { w, h })); }}>
         {!ready ? null : (
-          <ScrollView testID="page" scrollEnabled={!!save && shown} showsVerticalScrollIndicator={false} bounces={false} scrollEventThrottle={32} onScroll={e => { const y = e.nativeEvent.contentOffset.y + 7, p = starts.filter(t => t <= y).length - 1; if (p !== part) setPart(Math.max(0, p)); }}>
+          <ScrollView testID="page" scrollEnabled={!!save && shown} showsVerticalScrollIndicator={false} bounces={false} scrollEventThrottle={16} ref={pages as never} onScroll={e => { const y = e.nativeEvent.contentOffset.y / box.h, p = Math.max(0, Math.min(3, Math.floor(y + 7 / box.h))); at.setValue(y); if (p !== part) setPart(p); if (p && save && !save.swiped) put({ ...save, swiped: true }); }} pagingEnabled={Platform.OS !== 'web'} style={Platform.OS === 'web' ? ({ scrollSnapType: 'y mandatory', overscrollBehavior: 'none' } as object) : undefined}>
             {/* Until the loading page is gone the waves lie where it has them (tools/load.html). */}
-            <View style={[{ width: box.w, height: high, overflow: 'hidden' }, Platform.OS === 'web' ? ({ touchAction: 'pan-y' } as object) : null]} {...(save ? swipe.panHandlers : null)}>
+            <View style={[{ width: box.w, height: box.h, overflow: 'hidden' }, SNAP, Platform.OS === 'web' ? ({ touchAction: 'pan-y' } as object) : null]} {...(save ? swipe.panHandlers : null)}>
               <Bands look={look} width={box.w} height={box.h} tops={tops} end={last} />
               {before !== look ? <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: box.w, height: box.h, opacity: fade }}><Bands look={before} width={box.w} height={box.h} tops={tops} end={last} /></Animated.View> : null}
               {!shown ? null : !save ? <Welcome now={now} onStart={put} /> : <>
                 <Time parts={list} look={look} width={box.w} height={end} ahead={save.since > now} />
-                <View style={{ position: 'absolute', left: 24, top: end + 22 }}><Appear after={620}><Today look={look} on={!!save.days[today]} width={box.w - 48} onPress={() => onDay(today)} /></Appear></View>
+                {line ? <View style={{ position: 'absolute', left: 0, top: end + 13 }}><Appear after={560}><Clock {...line} look={look} width={box.w} /></Appear></View> : null}
+                <View style={{ position: 'absolute', left: 24, top: end + 44 }}><Appear after={620}>{save.since > now ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Today look={look} on={!!save.days[today]} width={box.w - 92} onPress={() => onDay(today)} />
+                  <Pressable testID="settings" onPress={() => setMenu('list')} accessibilityRole="button" accessibilityLabel="Settings" hitSlop={6} style={{ width: 50, height: 58, alignItems: 'center', justifyContent: 'center' }}><Icon name="gear" color={look.soft} size={27} /></Pressable></View>}</Appear></View>
               </>}
             </View>
             {save && shown ? <>
-              <Section color={colours[1]} width={box.w} turn={1} onTop={y => { starts[1] = y; }}><Lungs ms={minute - save.since} before={save.past.length > 0} look={look} width={box.w} /></Section>
-              <Section color={colours[2]} width={box.w} turn={-1} onTop={y => { starts[2] = y; }}><Stats save={save} now={minute} look={look} width={box.w} onHabits={habits} /></Section>
-              <Section color={colours[3]} width={box.w} turn={1} last={inset.bottom + 30} onTop={y => { starts[3] = y; }}>
-                <Calendar look={look} days={save.days} first={firstDay(save)} today={today} width={box.w} onDay={onDay} />
-                <Pressable testID="menu" onPress={() => setMenu('list')} accessibilityRole="button" style={{ marginTop: 40, padding: 12 }}><T size={15} color={look.on[0]} center style={{ opacity: 0.85 }}>Quit date, habits, looks, or if you smoked</T></Pressable>
+              <Section height={box.h} color={colours[1]} width={box.w} turn={1}><Lungs height={tall} ms={now - save.since} before={save.past.length > 0} look={look} width={box.w} /></Section>
+              <Section height={box.h} color={colours[2]} width={box.w} turn={-1}><Stats height={tall} save={save} at={minute} look={look} width={box.w} onHabits={habits} /></Section>
+              <Section height={box.h} color={colours[3]} width={box.w} turn={1} last>
+                <Calendar height={box.h - rest.top - rest.bottom} look={look} days={save.days} first={firstDay(save)} today={today} width={box.w} onDay={onDay} />
               </Section>
             </> : null}
           </ScrollView>
         )}
+        {save && shown && !save.swiped ? <View pointerEvents="none" style={{ position: 'absolute', bottom: 9 + inset.bottom * 0.6, left: 0, right: 0, alignItems: 'center' }}><Drifter x={0} y={6} time={0.9 * pace}><Icon name="down" size={24} width={2.6} color={look.on[2]} /></Drifter></View> : null}
+        {save && shown ? <Dots at={at} page={part} go={i => pages.current?.scrollTo({ y: i * box.h, animated: true })} /> : null}
         {save && shown ? <Menu page={menu} go={setMenu} save={save} now={now} put={put} /> : null}
       </View>
       <Loading ready={ready} onGone={() => setShown(true)} />
-    </View>
+    </View></Taste>
   );
 }

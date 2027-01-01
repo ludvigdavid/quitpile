@@ -4,9 +4,9 @@ export type Save = {
   v: 2;
   /** When she quit, in ms. May lie ahead. The time runs by itself from here. */ since: number;
   /** Earlier times without smoking, each ended by "I smoked". Their money still counts. */ past: [from: number, to: number][];
-  /** Days marked in the calendar. They change nothing else. */ days: Record<string, true>;
+  /** Days marked in the calendar. A mark on today counts the whole day in at once; other marks change no numbers. */ days: Record<string, true>; /** The day whose mark "I smoked" took away, in case that is undone. */ unmarked?: string;
   /** What she used to smoke. A new price counts from that moment. Empty until she fills it in. */ habits: Habit[];
-  currency: string; look: string;
+  currency: string; look: string; /** Names in src/ui/taste.ts; empty for the usual. */ font: string; pace: string; /** She has found the other pages. */ swiped?: true;
 };
 export type Unit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'min' | 'sec';
 export type Part = { n: number; unit: Unit };
@@ -44,13 +44,40 @@ export const parts = (from: number, to: number): Part[] => {
 export const word = ({ n, unit }: Part) => (unit === 'min' || unit === 'sec' || n === 1 ? unit : unit + 's');
 export const inWords = (p: Part[]) => p.filter((x, i) => x.n || (p.length === 1 && !i)).map(x => `${x.n} ${word(x)}`).join(', ') || '0 min';
 
-export const start = (since: number): Save => ({ v: 2, since, past: [], days: {}, habits: [], currency: 'kr', look: '' });
-export const longest = (s: Save, now: number) => Math.max(0, now - s.since, ...s.past.map(([a, b]) => b - a));
+export const start = (since: number): Save => ({ v: 2, since, past: [], days: {}, habits: [], currency: 'kr', look: '', font: '', pace: '' });
+const midnight = (t: number, days = 0) => moment(addDays(key(new Date(t)), days), 0, 0);
+/** Until when money and cigarettes count: now, or the end of today once today is marked. */
+export const until = (s: Save, now: number) => (s.since <= now && s.days[key(new Date(now))] ? midnight(now, 1) : now);
+/** From the first day on whole calendar days count, so a mark on today gives exactly one more and midnight catches up with it. */
+const span = (from: number, to: number, whole: boolean): Part[] => {
+  const a = midnight(from), b = midnight(to);
+  return to < from || a === b || (!whole && to - from < DAY) ? parts(from, to) : parts(a, b).filter(p => p.n);
+};
+/** What stands in big letters. Lower than before only when a mark is taken back. */
+export const counted = (s: Save, now: number) => span(s.since, until(s, now), !!s.days[key(new Date(s.since))] || until(s, now) !== now);
+/** The line under the big letters. They count days, and this is the time without smoking today, from midnight or from when she quit; so a press never makes it untrue, and it starts over with each new day. While hours are in big letters only the seconds are left to show. */
+export const clock = (s: Save, now: number): { text: string; what: string } | null => {
+  if (s.since > now) return null;
+  const big = counted(s, now), t = Math.floor((now - Math.max(s.since, midnight(now))) / 1000);
+  if (big.some(p => p.unit === 'sec')) return null;
+  return big.some(p => p.unit === 'hour') ? { text: pad(Math.floor((now - s.since) / 1000) % 60), what: 'sec' } : { text: [t / 3600, (t / 60) % 60, t % 60].map(n => pad(Math.floor(n))).join(':'), what: 'today' };
+};
+/** The longest time without smoking, this one included. */
+export const longest = (s: Save, now: number): Part[] => {
+  const best = s.past.reduce<readonly [number, number]>((m, p) => (p[1] - p[0] > m[1] - m[0] ? p : m), [0, 0]);
+  return until(s, now) - s.since >= best[1] - best[0] ? counted(s, now) : span(best[0], best[1], false);
+};
 /** "I smoked", and she wants to start again from now. */
-export const again = (s: Save, now: number): Save => ({ ...s, since: now, past: [...s.past, [s.since, now]] });
+export const again = (s: Save, now: number): Save => {
+  const today = key(new Date(now)), { [today]: had, ...days } = s.days;
+  return { ...s, since: now, past: [...s.past, [s.since, now]], days, unmarked: had && today };
+};
 /** For a day after starting again it can be taken back. */
 export const canUndo = (s: Save, now: number) => s.past.at(-1)?.[1] === s.since && now - s.since < DAY;
-export const undo = (s: Save): Save => (s.past.length ? { ...s, since: s.past.at(-1)![0], past: s.past.slice(0, -1) } : s);
+export const undo = (s: Save): Save => {
+  const { unmarked, ...rest } = s;
+  return s.past.length ? { ...rest, since: s.past.at(-1)![0], past: s.past.slice(0, -1), days: unmarked ? { ...s.days, [unmarked]: true } : s.days } : s;
+};
 /** Another quit time. Earlier times may not overlap it. */
 export const quitAt = (s: Save, since: number): Save => ({ ...s, since, past: s.past.filter(([a]) => a < since).map(([a, b]) => [a, Math.min(b, since)]) });
 export const mark = (s: Save, day: string): Save => { const days = { ...s.days }; if (days[day]) delete days[day]; else days[day] = true; return { ...s, days }; };

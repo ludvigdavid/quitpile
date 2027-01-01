@@ -3,9 +3,11 @@
 Expo (SDK 58) app: the time without smoking in very large letters, counting up. English texts. iPhone first; the web build is for previews.
 
 - Expo changes every SDK release: check the installed `.d.ts` files or docs.expo.dev before using an API. Add packages with `npx expo install`.
-- One page that scrolls (`src/App.tsx`): time, lungs, money, calendar. Its owner wants it seamless: no boxes, menu, tabs or arrows, and only one button, for marking today. Looks change by swiping sideways on the time, sources open by tapping a statement, and a quiet line at the very end opens the rest (`src/ui/Menu.tsx`).
-- The time counts by itself from the quit date. An unmarked day resets nothing; only "I smoked" starts again, and that can be undone.
-- Lungs (`src/engine/lungs.ts`): only what a named source says, about people in general. Never a made-up percentage or a measurement of the user. Check the source before adding or rewording a statement.
+- Four pages, each as high as the screen, and one swipe moves one page (`src/App.tsx`, `src/ui/Section.tsx`): time, lungs, money, calendar. Everything must fit without scrolling inside a page, also at 320 x 454 in every font, and waves join the pages. On the web `scrollTo` of a ScrollView's element is React Native's, not the browser's.
+- First page: the button that marks today and a settings button, nothing more. Looks change by swiping sideways. Dots at the edge show the page.
+- The big letters (`counted`) are whole calendar days: a mark on today adds today at once and midnight catches up, so they only go down when a mark is taken back. The line under them (`clock`) is the time without smoking today and starts over at midnight. Money follows the same rule (`until`). Lungs follow the real time. An unmarked day resets nothing; only "I smoked" starts again, and that can be undone.
+- Lungs (`src/engine/lungs.ts`): the percentages are time passed towards what a named source says about people in general, never a measurement. Keep text on the page to a minimum; explanations and sources open with a tap. Check the source before adding or rewording a statement.
+- Fonts and the speed of everything that moves are in `src/ui/taste.ts`, with measures taken from the font files. Only the chosen font is loaded before the page opens.
 - `src/engine/` is pure logic without React. Tests: `npm test`.
 - Saved data has a version (`v`). Old saves must keep opening: extend `upgrade()` in `src/engine/time.ts`. The piggy bank version's save is kept under `quitpile-piggy`.
 - Colours and floating things are in `src/ui/looks.ts`. A new look also goes through the loading page (`colourEdge` keeps its colours).
