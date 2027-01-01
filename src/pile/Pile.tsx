@@ -1,6 +1,7 @@
 import { Accelerometer } from 'expo-sensors';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { MOVING } from '../engine/pile';
 import { T } from '../ui/parts';
 import { C } from '../ui/theme';
 import { feel } from '../native/feel';
@@ -8,16 +9,16 @@ import { Sim } from './sim';
 import { useSurface } from './surface';
 
 export type PileHandle = { rain(coins: number, total: number, delay?: number): void; settle(total: number): void; fill(total: number): void; confetti(x: number, y: number): void; wake(): void };
-type Props = { width: number; height: number; floor: number; /** Where the texts above the pile end. */ top: number; start: number; active: boolean; sound: boolean; haptics: boolean; meter?: boolean };
+type Props = { width: number; height: number; floor: number; /** Where the texts above the pile end. */ top: number; start: number; active: boolean; sound: boolean; haptics: boolean; meter?: boolean; /** How many coins may move at the same time. */ limit?: number };
 
 const web = Platform.OS === 'web';
 
 /** The money, drawn over the whole screen without catching touches, plus a touch surface from the top to the floor. */
-export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height, floor, top, start, active, sound, haptics, meter }, ref) {
+export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height, floor, top, start, active, sound, haptics, meter, limit = MOVING }, ref) {
   const { ready, draw, view } = useSurface(width, height);
   const [reading, setReading] = useState('');
   const first = useRef(start);
-  const sim = useMemo(() => { const s = new Sim(width, floor, floor - top); s.fill(first.current); return s; }, [width, floor, top]);
+  const sim = useMemo(() => { const s = new Sim(width, floor, floor - top, limit); s.fill(first.current); return s; }, [width, floor, top, limit]);
   const set = useRef({ sound, haptics }); set.current = { sound, haptics };
   const wakeLoop = useRef(() => {});
   const asked = useRef(false), last = useRef({ x: 0, y: 0, moved: 0 });
@@ -31,8 +32,7 @@ export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height,
   }), [sim]);
 
   useEffect(() => {
-    sim.onHit = (kind, force) => feel.hit(kind, force, set.current);
-    sim.onSwap = () => feel.swap(set.current);
+    sim.onHit = force => feel.hit(force, set.current);
   }, [sim]);
 
   // Runs only while something moves, so a resting pile costs no battery.
@@ -48,7 +48,7 @@ export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height,
       if (meter) {
         m.frames++; m.since += gap; m.physics += b - a; m.drawing += performance.now() - b; m.worst = Math.max(m.worst, gap);
         if (m.since > 500) {
-          setReading(`${Math.round(m.frames * 1000 / m.since)} fps, slowest frame ${Math.round(m.worst)} ms\nphysics ${(m.physics / m.frames).toFixed(1)} ms, drawing ${(m.drawing / m.frames).toFixed(1)} ms, ${sim.items.length} objects`);
+          setReading(`${Math.round(m.frames * 1000 / m.since)} fps, slowest frame ${Math.round(m.worst)} ms\nphysics ${(m.physics / m.frames).toFixed(1)} ms, drawing ${(m.drawing / m.frames).toFixed(1)} ms, ${sim.items.length} moving\n${sim.items.length + sim.still.length} of ${String(sim.total).replace(/\B(?=(\d{3})+$)/g, ' ')} coins drawn`);
           m.frames = m.since = m.physics = m.drawing = m.worst = 0;
         }
       }
@@ -95,7 +95,7 @@ export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height,
       />
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         {view}
-        {meter && reading ? <View style={{ position: 'absolute', left: 10, top: floor - 50, backgroundColor: 'rgba(255,255,255,.85)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}><T size={13} w="bold" color={C.berry}>{reading}</T></View> : null}
+        {meter && reading ? <View style={{ position: 'absolute', left: 10, top: floor - 68, backgroundColor: 'rgba(255,255,255,.85)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}><T size={13} w="bold" color={C.berry}>{reading}</T></View> : null}
       </View>
     </View>
   );

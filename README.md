@@ -1,6 +1,6 @@
 # Quitpile
 
-Quit smoking and watch the money you save pile up. Every cigarette you don't smoke drops a coin; old coins turn into bills, bags and gold bars.
+Quit smoking and watch the money you save pile up. Every krona you don't spend on cigarettes is a coin in the pile.
 
 - iPhone app made with Expo (SDK 58), Skia for drawing and Matter.js for the physics. Everything is stored on the phone, no accounts.
 - `npm install`, then `npm run check` (types and tests) and `npm run web:build` (preview in `dist/`).

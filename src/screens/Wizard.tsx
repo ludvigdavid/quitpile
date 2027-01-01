@@ -22,8 +22,8 @@ export const Wizard = ({ today, width, height, onDone }: { today: string; width:
   const [goalName, setName] = useState(''), [goalAmount, setAmount] = useState('');
   const packPrice = readNumber(price), amount = readNumber(goalAmount);
   const pile = useRef<PileHandle>(null);
-  const day = packPrice ? (perDay * packPrice) / perPack : 0, floor = height - 190 - inset.bottom;
-  useEffect(() => { if (step === 5) pile.current?.rain(perDay, perDay, 350); }, [step, perDay]);
+  const day = packPrice ? (perDay * packPrice) / perPack : 0, floor = height - 190 - inset.bottom, coins = Math.max(1, Math.round(day));
+  useEffect(() => { if (step === 5) pile.current?.rain(coins, coins, 350); }, [step, coins]);
   const finish = () => onDone({ quitDate, perDay, packPrice: packPrice!, perPack, currency, goal: amount ? { name: goalName.trim(), amount } : null });
 
   if (step === 5) return (
@@ -31,8 +31,8 @@ export const Wizard = ({ today, width, height, onDone }: { today: string; width:
       <View style={{ position: 'absolute', left: width / 2 - width * 0.55, top: floor - width * 0.62, width: width * 1.1, height: width * 1.1, borderRadius: width, backgroundColor: C.blush }} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: floor, bottom: 0, backgroundColor: C.card }} />
       <View style={{ paddingTop: inset.top + 70, paddingHorizontal: 30, gap: 8 }}>
-        <T size={30} w="heavy" center>{perDay} {perDay === 1 ? 'coin' : 'coins'} a day</T>
-        <T size={17} color={C.soft} center>One for every cigarette you don't smoke. That is {money(day, currency)} a day.</T>
+        <T size={30} w="heavy" center>{coins} {coins === 1 ? 'coin' : 'coins'} a day</T>
+        <T size={17} color={C.soft} center>Each coin is {money(1, currency)} that you don't spend on cigarettes.</T>
       </View>
       <Pile ref={pile} width={width} height={height} floor={floor} top={inset.top + 165} start={0} active sound haptics />
       <View style={{ position: 'absolute', left: 24, right: 24, top: floor + 30 }}>

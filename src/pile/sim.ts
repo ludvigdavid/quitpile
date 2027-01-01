@@ -1,34 +1,36 @@
 // The money's physics. Knows nothing about drawing. Distances in points, time in milliseconds.
 import Matter from 'matter-js';
-import { compose, count, Kind, Pile } from '../engine/pile';
+import { heap, layout, outline, type Still } from '../engine/pile';
 
 const { Engine, Bodies, Body, Composite, Sleeping, Events } = Matter;
 export const STEP = 1000 / 60;
-const AREA: Record<Kind, number> = { coin: 660, bill: 1200, bag: 1800, bar: 1300 };
-const KINDS: Kind[] = ['bar', 'bag', 'bill', 'coin'];
+const PARTS = 18; // pieces of the still heap's surface
 
-export type Item = { body: Matter.Body; kind: Kind; ox: number; oy: number; rest: number; flip: number; speed: number; dying: number; px: number; py: number; pa: number };
-export type Bit = { x: number; y: number; vx: number; vy: number; a: number; va: number; size: number; life: number; colour: number; flip: number; star: boolean };
-type Drop = { kind: Kind; at: number; x?: number; y?: number };
+export type Item = { body: Matter.Body; rest: number; flip: number; speed: number; dying: number; px: number; py: number; pa: number; lift: number };
+export type Bit = { x: number; y: number; vx: number; vy: number; a: number; va: number; size: number; life: number; colour: number; flip: number };
 
 export class Sim {
   engine = Engine.create({ enableSleeping: true, positionIterations: 6, velocityIterations: 4 });
   items: Item[] = [];
   bits: Bit[] = [];
-  scale = 1;
+  /** The older coins, which lie still. A new array every time it changes, so the drawing can keep it ready-made. */
+  still: Still[] = [];
+  stillLift = 0; // how far the still heap is drawn from its place while it rises
+  r = 15;
+  total = 0;
   time = 0;
-  private queue: Drop[] = [];
-  private want: Pile | null = null; // swap to this once all drops have landed
-  private swapAt = 0;
-  private carry = 0;
-  private cost = 1; // what a step takes on this phone, in ms
   /** How far we are between the last two steps, 0 to 1. */
   between = 1;
-  onHit: (kind: Kind, force: number) => void = () => {};
-  onSwap: () => void = () => {};
+  private height = 0;
+  private ground: Matter.Body[] = [];
+  private queue: number[] = []; // when the next coins fall
+  private trimAt = 0; // when coins over the limit join the still ones
+  private carry = 0;
+  private cost = 1; // what a step takes on this phone, in ms
+  onHit: (force: number) => void = () => {};
 
   /** high: how many points above the floor are free for the pile. */
-  constructor(public w: number, public floor: number, private high: number) {
+  constructor(public w: number, public floor: number, private high: number, private limit: number) {
     const o = { isStatic: true, friction: 0.6, restitution: 0.1 };
     Composite.add(this.engine.world, [
       Bodies.rectangle(w / 2, floor + 200, w + 800, 400, o),
@@ -36,93 +38,88 @@ export class Sim {
       Bodies.rectangle(w + 200, floor - 1000, 400, 4000, { ...o, friction: 0.05 }),
     ]);
     Events.on(this.engine, 'collisionStart', e => {
-      for (const p of e.pairs) {
-        const v = Math.hypot(p.bodyA.velocity.x - p.bodyB.velocity.x, p.bodyA.velocity.y - p.bodyB.velocity.y);
-        if (v < 2.2) continue;
-        const it = this.items.find(i => i.body === p.bodyA || i.body === p.bodyB);
-        if (it) this.onHit(it.kind, Math.min(1, v / 14));
-      }
+      let top = 0;
+      for (const p of e.pairs) top = Math.max(top, Math.hypot(p.bodyA.velocity.x - p.bodyB.velocity.x, p.bodyA.velocity.y - p.bodyB.velocity.y));
+      if (top > 2.2) this.onHit(Math.min(1, top / 14));
     });
   }
 
-  /** The pile for this many cigarettes, falling in from above with the heavy things first. */
-  fill(cigarettes: number) {
+  /** Shows this many coins at once: the old ones lie there, the newest fall on top. */
+  fill(total: number) {
     for (const i of this.items) Composite.remove(this.engine.world, i.body);
-    this.items = []; this.queue = []; this.want = null;
-    const p = compose(cigarettes);
-    this.rescale(p);
-    let t = this.time + 150;
-    const gap = Math.min(45, 2200 / Math.max(1, count(p)));
-    for (const kind of KINDS) for (let i = 0; i < p[kind]; i++) this.queue.push({ kind, at: (t += kind === 'coin' ? gap : gap * 1.8) });
+    this.items = []; this.queue = []; this.trimAt = 0;
+    this.build(total, false);
+    this.drop(Math.min(layout(total, this.limit, this.w, 1).moving, this.limit), 150);
   }
-  /** One coin per cigarette rains down; when they have landed, old coins are swapped for bigger things. */
-  rain(coins: number, total: number, delay = 0) {
-    this.want = compose(total);
-    let t = Math.max(this.time + delay, this.queue.length ? this.queue[this.queue.length - 1].at : 0);
-    const n = Math.min(coins, 60), now = { coin: n, bill: 0, bag: 0, bar: 0 };
-    for (const i of this.items) now[i.kind]++;
-    this.rescale(now); // room for the new coins before the old ones are swapped
-    const gap = Math.max(28, Math.min(85, 1500 / n));
-    for (let i = 0; i < n; i++) this.queue.push({ kind: 'coin', at: (t += gap * (0.6 + Math.random() * 0.8)) });
-    this.swapAt = t + 1500;
+  /** n new coins rain down. */
+  rain(n: number, total: number, delay = 0) {
+    const r = this.plan(total).r;
+    if (r < this.r * 0.93 || n > 300) this.build(total, true); else this.total = total;
+    this.drop(Math.min(n, 150, this.limit), delay);
+    this.trimAt = (this.queue[this.queue.length - 1] ?? this.time) + 1300;
   }
-  /** Goes straight to this many cigarettes, for corrections. */
-  settle(total: number) { this.want = compose(total); this.swapAt = this.time; }
+  /** Goes straight to this many coins, for corrections. */
+  settle(total: number) { this.queue = []; this.build(total, true); this.trim(); }
 
-  private rescale(p: Pile) {
-    const area = KINDS.reduce((a, k) => a + p[k] * AREA[k], 0) / 0.8;
-    const room = this.w * Math.min(270, this.high * 0.72);
-    const s = Math.max(0.42, Math.min(1.45, Math.sqrt(room / Math.max(1, area))));
-    const f = s / this.scale;
-    if (Math.abs(f - 1) < 0.05) return;
-    for (const i of this.items) { Body.scale(i.body, f, f); i.ox *= f; i.oy *= f; }
-    this.scale = s; this.wake();
+  private plan(total: number) { return layout(total, this.limit, this.w, this.high * 0.68); }
+  private drop(n: number, delay: number) {
+    let t = Math.max(this.time + delay, this.queue[this.queue.length - 1] ?? 0);
+    const gap = Math.max(9, Math.min(80, 1900 / Math.max(1, n)));
+    for (let i = 0; i < n; i++) this.queue.push((t += gap * (0.6 + Math.random() * 0.8)));
   }
-  private add({ kind, x, y }: Drop) {
-    const s = this.scale, px = x ?? this.w * (0.5 + (Math.random() + Math.random() - 1) * 0.4), py = y ?? -40 - Math.random() * 60;
-    const o: Matter.IChamferableBodyDefinition = { restitution: 0.22, friction: 0.35, frictionStatic: 0.6, density: 0.001, sleepThreshold: 40, slop: 0.06 };
-    const body = kind === 'coin' ? Bodies.circle(px, py, 14.5 * s, o, 14)
-      : kind === 'bill' ? Bodies.rectangle(px, py, 50 * s, 25.5 * s, { ...o, restitution: 0.05, friction: 0.6 })
-      : kind === 'bar' ? Bodies.fromVertices(px, py, [[{ x: -22 * s, y: -12.5 * s }, { x: 22 * s, y: -12.5 * s }, { x: 30 * s, y: 12.5 * s }, { x: -30 * s, y: 12.5 * s }]], { ...o, density: 0.0025, restitution: 0.03 })
-      : Bodies.fromVertices(px, py, [[[-9, -23], [9, -23], [18, -5], [22.4, 11], [18, 21], [8, 23.6], [-8, 23.6], [-18, 21], [-22.4, 11], [-18, -5]].map(([a, b]) => ({ x: a * s, y: b * s }))], { ...o, density: 0.0015, restitution: 0.02, friction: 0.6 });
-    // Sprites are centred on the box, bodies on their centre of mass.
-    const ox = (body.bounds.min.x + body.bounds.max.x) / 2 - body.position.x, oy = (body.bounds.min.y + body.bounds.max.y) / 2 - body.position.y;
-    Body.setAngle(body, (Math.random() - 0.5) * (kind === 'coin' ? 1.6 : 0.5));
-    Body.setVelocity(body, { x: (Math.random() - 0.5) * 3, y: x === undefined ? 5 : -2 });
+  private surface(x: number, height = this.height) { return height * outline(Math.max(0, Math.min(1, x / this.w))); }
+
+  /** Makes the still heap and its surface for this total. The coins on top move along with it. */
+  private build(total: number, smooth: boolean) {
+    this.total = total;
+    const p = this.plan(total), before = this.height, world = this.engine.world;
+    if (Math.abs(p.r / this.r - 1) > 0.04 || !this.items.length) {
+      const f = p.r / this.r;
+      for (const i of this.items) Body.scale(i.body, f, f);
+      this.r = p.r;
+    }
+    const h = heap(p.still, this.r, this.w);
+    this.still = h.coins; this.height = h.height ? h.height + this.r * 0.35 : 0;
+    for (const g of this.ground) Composite.remove(world, g);
+    this.ground = [];
+    if (this.height) for (let k = 0; k < PARTS; k++) {
+      const x0 = (k / PARTS) * this.w, x1 = ((k + 1) / PARTS) * this.w, y0 = this.floor - this.surface(x0), y1 = this.floor - this.surface(x1), a = Math.atan2(y1 - y0, x1 - x0);
+      this.ground.push(Bodies.rectangle((x0 + x1) / 2 - Math.sin(a) * 30, (y0 + y1) / 2 + Math.cos(a) * 30, Math.hypot(x1 - x0, y1 - y0) + 4, 60, { isStatic: true, friction: 0.7, restitution: 0.1, angle: a }));
+    }
+    Composite.add(world, this.ground);
+    for (const i of this.items) {
+      const { x, y } = i.body.position, d = this.surface(x) - this.surface(x, before);
+      if (y < 0 || !d) continue;
+      Body.setPosition(i.body, { x, y: y - d }); i.px = x; i.py = y - d; if (smooth) i.lift += d;
+    }
+    if (smooth) this.stillLift += this.surface(this.w / 2) - this.surface(this.w / 2, before);
+    this.wake();
+  }
+  /** The lowest moving coins over the limit join the still ones. */
+  private trim() {
+    this.trimAt = 0;
+    const p = this.plan(this.total);
+    if (this.still.length !== p.still || Math.abs(p.r / this.r - 1) > 0.04) this.build(this.total, true);
+    const on = this.items.filter(i => !i.dying), over = on.length - p.moving;
+    if (over > 0) {
+      const depth = (i: Item) => this.floor - i.body.position.y - this.surface(i.body.position.x);
+      on.sort((a, b) => depth(a) - depth(b)).slice(0, over).forEach((i, k) => { i.dying = 1 + (k / over) * 2; });
+    } else if (over < 0) this.drop(-over, 100);
+    this.wake();
+  }
+  private add() {
+    const { w, r } = this, px = w * (0.5 + (Math.random() + Math.random() - 1) * 0.42), py = -30 - Math.random() * 50;
+    const body = Bodies.circle(px, py, r, { restitution: 0.22, friction: 0.35, frictionStatic: 0.6, density: 0.001, sleepThreshold: 40, slop: 0.06 }, r < 9 ? 10 : 14);
+    Body.setAngle(body, (Math.random() - 0.5) * 1.6);
+    Body.setVelocity(body, { x: (Math.random() - 0.5) * 3, y: 5 });
     Composite.add(this.engine.world, body);
-    this.items.push({ body, kind, ox, oy, rest: [0, 0, 0, 1, 1, 2][Math.floor(Math.random() * 6)], flip: Math.random() * 6, speed: 0.16 + Math.random() * 0.2, dying: 0, px, py, pa: body.angle });
+    this.items.push({ body, rest: [0, 0, 0, 1, 1, 2][Math.floor(Math.random() * 6)], flip: Math.random() * 6, speed: 0.16 + Math.random() * 0.2, dying: 0, px, py, pa: body.angle, lift: 0 });
   }
-  private swap() {
-    const p = this.want!; this.want = null;
-    const have = (k: Kind) => this.items.filter(i => i.kind === k && !i.dying);
-    let grew = false;
-    const spots: { x: number; y: number }[] = [];
-    for (const k of KINDS) {
-      // The deepest, oldest ones go first.
-      const old = have(k).sort((a, b) => b.body.position.y - a.body.position.y);
-      for (const i of old.slice(0, Math.max(0, old.length - p[k]))) { i.dying = 1; spots.push({ x: i.body.position.x, y: i.body.position.y }); }
-    }
-    for (const k of KINDS) {
-      const n = p[k] - have(k).length;
-      for (let j = 0; j < n; j++) {
-        if (k === 'coin') { this.queue.push({ kind: k, at: this.time + 200 + j * 25 }); continue; }
-        grew = true;
-        const near = spots.length ? spots[Math.floor(Math.random() * spots.length)] : { x: this.w / 2, y: this.floor - 150 };
-        const x = Math.max(40, Math.min(this.w - 40, near.x)), top = this.top() - 30;
-        this.queue.push({ kind: k, at: this.time + 260 + j * 90, x, y: top });
-        for (let b = 0; b < 10; b++) this.bits.push(star(x, top));
-      }
-    }
-    this.queue.sort((a, b) => a.at - b.at);
-    this.rescale(p); this.wake();
-    if (grew) this.onSwap();
-  }
-  private top() { return this.items.reduce((a, i) => (i.body.position.y > 0 ? Math.min(a, i.body.bounds.min.y) : a), this.floor - 60); }
 
   confetti(x: number, y: number) {
     for (let i = 0; i < 90; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.1, v = 9 + Math.random() * 15;
-      this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 1.15, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, size: 0.8 + Math.random() * 0.7, life: 130 + Math.random() * 60, colour: i % 5, flip: Math.random() * 6, star: false });
+      this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 1.15, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, size: 0.8 + Math.random() * 0.7, life: 130 + Math.random() * 60, colour: i % 5, flip: Math.random() * 6 });
     }
   }
   tilt(gx: number, gy: number) {
@@ -153,7 +150,7 @@ export class Sim {
     this.wake();
   }
   wake() { for (const i of this.items) Sleeping.set(i.body, false); }
-  get busy() { return this.queue.length > 0 || this.want !== null || this.bits.length > 0 || this.items.some(i => i.dying > 0 || !i.body.isSleeping); }
+  get busy() { return this.queue.length > 0 || this.trimAt > 0 || this.bits.length > 0 || Math.abs(this.stillLift) > 0.2 || this.items.some(i => i.dying > 0 || !i.body.isSleeping); }
 
   /** Moves the world forward by the time since the last frame. Catches up after a slow frame as long as the steps themselves are cheap. */
   advance(ms: number) {
@@ -166,28 +163,25 @@ export class Sim {
   }
   step() {
     this.time += STEP;
-    while (this.queue.length && this.queue[0].at <= this.time) this.add(this.queue.shift()!);
-    if (this.want && this.time >= this.swapAt && !this.queue.length) this.swap();
-    for (const i of this.items) { i.px = i.body.position.x; i.py = i.body.position.y; i.pa = i.body.angle; }
+    while (this.queue.length && this.queue[0] <= this.time) { this.queue.shift(); this.add(); }
+    if (this.trimAt && this.time >= this.trimAt && !this.queue.length) this.trim();
+    for (const i of this.items) { i.px = i.body.position.x; i.py = i.body.position.y; i.pa = i.body.angle; i.lift *= 0.9; }
+    this.stillLift *= 0.9;
     Engine.update(this.engine, STEP);
-    const w = this.engine.world;
+    let gone = false;
     for (const i of this.items) {
       const { position: p, speed } = i.body;
-      if (i.dying) { i.dying -= 0.07; if (i.dying <= 0) Composite.remove(w, i.body); }
-      else if (p.y > this.floor + 30 || p.x < -30 || p.x > this.w + 30) { Body.setPosition(i.body, { x: this.w / 2, y: -40 }); i.px = this.w / 2; i.py = -40; }
-      else if (i.kind === 'coin' && speed < 2.5 && p.y > 0) Body.setAngularVelocity(i.body, i.body.angularVelocity * 0.8); // coins don't roll for ever, so they heap up
-      if (speed > 2.5 && i.kind === 'coin') i.flip += i.speed;
+      if (i.dying) { i.dying -= 0.07; if (i.dying <= 0) { Composite.remove(this.engine.world, i.body); gone = true; } }
+      else if (p.y > this.floor + 20 || p.x < -20 || p.x > this.w + 20) { Body.setPosition(i.body, { x: this.w / 2, y: -40 }); i.px = this.w / 2; i.py = -40; }
+      else if (speed < 2.5 && p.y > 0) Body.setAngularVelocity(i.body, i.body.angularVelocity * 0.8); // coins don't roll for ever, so they heap up
+      if (speed > 2.5) i.flip += i.speed;
       else i.flip += (Math.round(i.flip / Math.PI) * Math.PI - i.flip) * 0.25; // turns its face to us as it lands
     }
-    this.items = this.items.filter(i => i.dying >= 0 && (i.dying > 0 || w.bodies.includes(i.body)));
+    if (gone) this.items = this.items.filter(i => i.dying >= 0 && this.engine.world.bodies.includes(i.body));
     for (const b of this.bits) {
-      b.vx *= 0.955; b.vy = b.vy * 0.955 + (b.star ? 0.04 : 0.28); b.x += b.vx + (b.star ? 0 : Math.sin(b.flip) * 0.7); b.y += b.vy;
+      b.vx *= 0.955; b.vy = b.vy * 0.955 + 0.28; b.x += b.vx + Math.sin(b.flip) * 0.7; b.y += b.vy;
       b.a += b.va; b.flip += 0.16; b.life--;
     }
-    this.bits = this.bits.filter(b => b.life > 0);
+    if (this.bits.length) this.bits = this.bits.filter(b => b.life > 0);
   }
 }
-const star = (x: number, y: number): Bit => {
-  const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 5;
-  return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a, va: 0.05, size: 0.7 + Math.random() * 0.8, life: 30 + Math.random() * 22, colour: 0, flip: 0, star: true };
-};

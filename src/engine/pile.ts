@@ -1,23 +1,33 @@
-// What the pile consists of. One coin is one cigarette not smoked. Older coins are swapped for bigger things, so the
-// screen never holds more than CAP objects, and the pile is always worth exactly the same number of cigarettes.
-export type Kind = 'coin' | 'bill' | 'bag' | 'bar';
-export type Pile = Record<Kind, number>;
-export const WORTH: Pile = { coin: 1, bill: 20, bag: 200, bar: 2000 };
-export const CAP = 150;
-// Once a kind reaches max, it is swapped down to between keep and keep + 9 (coins: keep + 19).
-const RULES: [Kind, Kind, number, number][] = [['coin', 'bill', 90, 70], ['bill', 'bag', 30, 20], ['bag', 'bar', 18, 8]];
+// How the pile is built up. One coin is 1 krona (or euro, dollar…). Only the newest coins move; the older ones lie still
+// underneath. Up to LITERAL coins every single one is drawn. After that we see the heap from the front, so more and more
+// coins are hidden behind, and the visible ones get smaller, as if the camera moves back.
+export const LITERAL = 600;
+export const MOVING = 150; // standard limit for coins that move at the same time
 
-export const compose = (cigarettes: number): Pile => {
-  const p: Pile = { coin: Math.max(0, Math.floor(cigarettes)), bill: 0, bag: 0, bar: 0 };
-  for (const [kind, up, max, keep] of RULES) {
-    if (p[kind] < max) continue;
-    const step = WORTH[up] / WORTH[kind], n = Math.floor((p[kind] - keep) / step);
-    p[kind] -= n * step; p[up] += n;
-  }
-  // From about 50,000 cigarettes the bars take over, and some coins make room.
-  if (count(p) > CAP) p.coin = Math.max(20, p.coin - (count(p) - CAP));
-  p.bar = Math.min(p.bar, CAP - p.coin - p.bill - p.bag);
-  return p;
+export const visible = (coins: number) => coins <= LITERAL ? coins : Math.min(1100, Math.round(LITERAL * (coins / LITERAL) ** 0.13));
+
+export type Layout = { moving: number; still: number; r: number };
+/** w: width, high: how tall the pile may get on average. Coins that move need more room than those lying on each other. */
+export const layout = (coins: number, limit: number, w: number, high: number): Layout => {
+  const n = Math.max(0, Math.floor(coins)), moving = Math.min(n, limit), still = Math.max(0, visible(n) - moving);
+  const r = Math.sqrt((w * high) / Math.max(1, 3.75 * moving + 1.65 * still));
+  return { moving, still, r: Math.max(2.5, Math.min(17, r)) };
 };
-export const count = (p: Pile) => p.coin + p.bill + p.bag + p.bar;
-export const worth = (p: Pile) => (Object.keys(p) as Kind[]).reduce((a, k) => a + p[k] * WORTH[k], 0);
+
+export type Still = { x: number; y: number; a: number; tilt: number };
+/** The heap's outline: higher in the middle, 1 on average. x from 0 to 1. */
+export const outline = (x: number) => 1.24 - 0.72 * (2 * x - 1) ** 2;
+
+const rnd = (i: number) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+/** Exactly n coins lying in a heap, the back ones first. y is the height over the floor. The same r always gives the same places, so the heap grows from the top. */
+export const heap = (n: number, r: number, w: number): { coins: Still[]; height: number } => {
+  if (!n) return { coins: [], height: 0 };
+  const all: (Still & { level: number })[] = [], cols = Math.ceil(w / r / 1.32) + 1, rows = Math.ceil((n / cols) * 2.2) + 6;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const k = j * 1009 + i, x = Math.max(r * 0.7, Math.min(w - r * 0.7, (i + (j % 2) / 2) * r * 1.32 + (rnd(k) - 0.5) * r * 0.5)), y = r * 0.95 + j * r * 1.25 + (rnd(k + 0.5) - 0.5) * r * 0.5;
+    all.push({ x, y: Math.max(r * 0.95, y), a: (rnd(k + 0.25) - 0.5) * 1.8, tilt: Math.floor(rnd(k + 0.75) * 4), level: y / outline(x / w) });
+  }
+  all.sort((a, b) => a.level - b.level);
+  const coins = all.slice(0, n), height = coins[coins.length - 1].level;
+  return { coins: coins.sort((a, b) => b.y - a.y), height };
+};

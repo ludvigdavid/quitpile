@@ -2,6 +2,8 @@
 export type Status = 'free' | 'slip';
 export type Habit = { from: string; perDay: number; packPrice: number; perPack: number };
 export type Goal = { name: string; amount: number };
+/** For testing. The extra coins lie in the pile but never count as savings. */
+export type Beta = { coins: number; limit: number; meter: boolean };
 export type Save = {
   v: 1;
   quitDate: string;
@@ -12,7 +14,7 @@ export type Save = {
   reminder: { on: boolean; hour: number; minute: number };
   sound: boolean;
   haptics: boolean;
-  meter?: boolean; // shows the frame rate
+  beta?: Beta; // only there while the tester mode is on
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -32,6 +34,8 @@ export const costPerDay = (h: Habit) => (h.perDay * h.packPrice) / h.perPack;
 export const freeDays = (s: Save, today: string) =>
   Object.keys(s.days).filter(d => s.days[d] === 'free' && d >= s.quitDate && d <= today).sort();
 export const saved = (s: Save, today: string) => freeDays(s, today).reduce((a, d) => a + costPerDay(habitOn(s, d)), 0);
+/** One coin for each krona (euro, dollar…) saved, rounded like the total on screen. */
+export const coinsSaved = (s: Save, today: string) => Math.round(saved(s, today) + 1e-6);
 export const notSmoked = (s: Save, today: string) => freeDays(s, today).reduce((a, d) => a + habitOn(s, d).perDay, 0);
 
 /** Past days without an answer. They neither break nor lengthen the streak; the app asks about them. */

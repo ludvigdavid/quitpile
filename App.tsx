@@ -39,7 +39,7 @@ function Main() {
         {!ready ? null : !save ? <Wizard today={today} width={box.w} height={box.h} onDone={a => { set(start(a, today)); setTab('home'); }} /> : <>
           {/* Home stays mounted, so the pile lies as it was when you come back. */}
           <View style={{ position: 'absolute', width: box.w, height: h, opacity: tab === 'home' ? 1 : 0 }} pointerEvents={tab === 'home' ? 'auto' : 'none'} accessibilityElementsHidden={tab !== 'home'} importantForAccessibility={tab === 'home' ? 'auto' : 'no-hide-descendants'}>
-            <Home save={save} today={today} active={tab === 'home'} width={box.w} height={h} setDay={day} />
+            <Home save={save} today={today} active={tab === 'home'} width={box.w} height={h} setDay={day} setBeta={beta => update(s => ({ ...s, beta }))} />
           </View>
           <View style={{ height: h }} pointerEvents={tab === 'home' ? 'none' : 'auto'}>
             {tab === 'calendar' && <CalendarScreen save={save} today={today} setDay={day} />}

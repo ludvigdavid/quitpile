@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as S from '../src/engine/savings.ts';
-import { CAP, compose, count, worth } from '../src/engine/pile.ts';
+import { heap, layout, visible } from '../src/engine/pile.ts';
 
 const T = '2027-03-10';
 const fresh = (quitDate = T, x = {}) => S.start({ quitDate, perDay: 15, packPrice: 80, perPack: 20, currency: 'kr', goal: null, ...x }, T);
@@ -55,6 +55,12 @@ test('money and typed numbers', () => {
 test('a stored save opens, rubbish does not', () => {
   const s = fresh(); assert.deepEqual(S.upgrade(JSON.parse(JSON.stringify(s))), s); assert.equal(S.upgrade({ v: 9 }), null); assert.equal(S.upgrade(null), null);
 });
-test('the pile is worth what was saved, and never more than the cap', () => {
-  for (let n = 0; n < 200000; n += n < 3000 ? 1 : 137) { const p = compose(n); assert.ok(count(p) <= CAP, `${n}: ${count(p)}`); assert.ok(Object.values(p).every(x => x >= 0)); if (n < 50000) assert.equal(worth(p), n, String(n)); }
+test('a coin is one whole krona', () => {
+  const s = fresh('2027-03-08', { packPrice: 75 }); assert.equal(S.saved(s, T), 112.5); assert.equal(S.coinsSaved(s, T), 113);
+  assert.equal(S.saved({ ...s, beta: { coins: 5000, limit: 150, meter: true } }, T), 112.5);
+});
+test('every coin is drawn up to 600, then the heap keeps growing', () => {
+  for (const n of [0, 1, 56, 150, 151, 600]) { const l = layout(n, 150, 390, 220); assert.equal(l.moving + l.still, n); }
+  let last = 0; for (let n = 1; n < 3e6; n = Math.ceil(n * 1.3)) { const v = visible(n); assert.ok(v >= last && v <= n && v <= 1100); last = v; }
+  for (const n of [1, 7, 450, 1350]) for (const r of [6, 9, 15]) { const h = heap(n, r, 390); assert.equal(h.coins.length, n); assert.ok(h.coins.every(c => c.x > 0 && c.x < 390 && c.y > 0)); }
 });
