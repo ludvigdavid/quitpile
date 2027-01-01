@@ -10,3 +10,34 @@ sed -i 's#</title>#</title><meta name="claude:search" content="Quitpile, a quit 
 # Short, steady file names, so a new preview replaces the old files
 mv _expo/static/js/web/index-*.js app.js && rm -r _expo metadata.json && sed -i 's#\./_expo/static/js/web/index-[a-z0-9]*\.js#./app.js#' index.html
 mkdir files && while read -r f; do n=$(basename "$f" | sed -E 's/\.[0-9a-f]{32}\././'); mv "$f" "files/$n"; sed -i "s#\./$f#./files/$n#g" app.js; done < <(find assets -type f) && rm -r assets
+# What the website needs: home screen icon, and a check for a newer version so an old one doesn't stick on the phone
+V=$(node -p "require('../package.json').version")
+python3 - <<'P'
+from PIL import Image
+i = Image.open('../assets/icon.png').convert('RGB')
+for n, s in (('apple-touch-icon', 180), ('icon-512', 512)): i.resize((s, s), Image.LANCZOS).save(f'{n}.png')
+P
+cat > manifest.json <<'M'
+{ "name": "Quitpile", "short_name": "Quitpile", "start_url": "./", "display": "standalone", "background_color": "#FBF6F1", "theme_color": "#FBF6F1", "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }
+M
+echo "{ \"version\": \"$V\" }" > version.json
+cat > update.js <<'U'
+// Loads the page again when a newer version is out: at start and when the app is opened again. Tries each version once.
+(() => {
+  if (!/\.github\.io$/.test(location.hostname)) return;
+  const mine = document.currentScript.dataset.version;
+  const look = async () => {
+    try {
+      const { version } = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json();
+      if (!/^\d+\.\d+\.\d+$/.test(version) || version === mine || sessionStorage.getItem('tried') === version) return;
+      sessionStorage.setItem('tried', version);
+      location.replace(location.pathname + '?v=' + version);
+    } catch { /* offline */ }
+  };
+  look();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+})();
+U
+sed -i "s#src=\"./app.js\"#src=\"./app.js?v=$V\"#; s#</head>#<link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png\"><link rel=\"manifest\" href=\"./manifest.json\"><meta name=\"theme-color\" content=\"\#FBF6F1\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-title\" content=\"Quitpile\"><script src=\"./update.js?v=$V\" data-version=\"$V\"></script></head>#" index.html
+# docs/ is what GitHub Pages serves
+cd .. && rm -rf docs && cp -r dist docs && touch docs/.nojekyll

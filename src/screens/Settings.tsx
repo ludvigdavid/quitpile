@@ -35,7 +35,7 @@ export const Settings = ({ save, today, update, reset }: { save: Save; today: st
       </Group>
       <Group title="Daily reminder">
         {remindersWork ? <><Toggle text="Remind me" on={save.reminder.on} onChange={remind} /><Row text="Time" value={`${two(hour)}:${two(minute)}`} onPress={() => show('time')} last /></>
-          : <T size={16} color={C.soft} style={{ paddingVertical: 14 }}>Reminders work in the iPhone app, not in this preview.</T>}
+          : <T size={16} color={C.soft} style={{ paddingVertical: 14 }}>Reminders will come with the iPhone app. They don't work on the web.</T>}
       </Group>
       {note ? <T size={15} color={C.berry} center>{note}</T> : null}
       <Group title="Feel">
