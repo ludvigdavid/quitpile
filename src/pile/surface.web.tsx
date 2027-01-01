@@ -31,7 +31,7 @@ export const useSurface = (width: number, height: number) => {
     }
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, width * DENSITY, height * DENSITY);
     if (k.canvas && sim.still.length) {
-      const down = Math.round((sim.stillLift + sim.dip) * DENSITY), h = k.canvas.height - Math.max(0, down); // what is below the floor stays hidden
+      const down = Math.round(sim.stillLift * DENSITY), h = k.canvas.height - Math.max(0, down); // what is below the floor stays hidden
       g.drawImage(k.canvas, 0, 0, k.canvas.width, h, 0, down, k.canvas.width, h);
     }
     eachMoving(sim, putOn(g));

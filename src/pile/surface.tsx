@@ -30,7 +30,7 @@ export const useSurface = (width: number, height: number) => {
     };
     if (kept.current.coins !== sim.still) kept.current = { coins: sim.still, picture: record(put => eachStill(sim.still, sim.r, sim.floor, put)) };
     picture.value = record(put => eachMoving(sim, put), c => {
-      c.save(); c.clipRect(Skia.XYWHRect(0, 0, width, sim.floor), ClipOp.Intersect, true); c.translate(0, (sim.stillLift + sim.dip)); c.drawPicture(kept.current.picture); c.restore();
+      c.save(); c.clipRect(Skia.XYWHRect(0, 0, width, sim.floor), ClipOp.Intersect, true); c.translate(0, sim.stillLift); c.drawPicture(kept.current.picture); c.restore();
     });
   }, [image, picture, width, height]);
   return { ready: !!image, draw, view: <Canvas style={{ width, height }}><Picture picture={picture} /></Canvas> };

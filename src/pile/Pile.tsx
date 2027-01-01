@@ -5,24 +5,23 @@ import { MOVING } from '../engine/pile';
 import { T } from '../ui/parts';
 import { C } from '../ui/theme';
 import { feel } from '../native/feel';
-import { FEELS, STANDARD, type FeelName } from './feels';
 import { Sim } from './sim';
 import { useSurface } from './surface';
 
 export type PileHandle = { rain(coins: number, total: number, delay?: number): void; settle(total: number): void; fill(total: number): void; confetti(x: number, y: number): void; wake(): void };
-type Props = { width: number; height: number; floor: number; /** Where the texts above the pile end. */ top: number; start: number; active: boolean; sound: boolean; haptics: boolean; meter?: boolean; /** How many coins may move at the same time. */ limit?: number; feeling?: FeelName; /** New coins have landed: how much of the rain, 1 with the last coin. */ onLand?: (part: number) => void };
+type Props = { width: number; height: number; floor: number; /** Where the texts above the pile end. */ top: number; start: number; active: boolean; sound: boolean; haptics: boolean; meter?: boolean; /** How many coins may move at the same time. */ limit?: number };
 
 const web = Platform.OS === 'web';
 
 /** The money, drawn over the whole screen without catching touches, plus a touch surface from the top to the floor. */
-export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height, floor, top, start, active, sound, haptics, meter, limit = MOVING, feeling = STANDARD, onLand }, ref) {
+export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height, floor, top, start, active, sound, haptics, meter, limit = MOVING }, ref) {
   const { ready, draw, view } = useSurface(width, height);
   const [reading, setReading] = useState('');
   const first = useRef(start);
   const sim = useMemo(() => { const s = new Sim(width, floor, floor - top, limit); s.fill(first.current); return s; }, [width, floor, top, limit]);
-  const set = useRef({ sound, haptics, onLand }); set.current = { sound, haptics, onLand };
+  const set = useRef({ sound, haptics }); set.current = { sound, haptics };
   const wakeLoop = useRef(() => {});
-  const asked = useRef(false), last = useRef({ x: 0, y: 0 });
+  const asked = useRef(false), last = useRef({ x: 0, y: 0, moved: 0 });
 
   useImperativeHandle(ref, () => ({
     rain: (c, t, d) => { first.current = t; sim.rain(c, t, d); wakeLoop.current(); },
@@ -33,10 +32,8 @@ export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height,
   }), [sim]);
 
   useEffect(() => {
-    sim.onHit = hit => feel.hit(hit, set.current);
-    sim.onLand = part => { if (part === 1) feel.last(set.current); set.current.onLand?.(part); };
+    sim.onHit = force => feel.hit(force, set.current);
   }, [sim]);
-  useEffect(() => { sim.setFeel(FEELS[feeling]); wakeLoop.current(); }, [sim, feeling]);
 
   // Runs only while something moves, so a resting pile costs no battery.
   useEffect(() => {
@@ -85,16 +82,14 @@ export const Pile = forwardRef<PileHandle, Props>(function Pile({ width, height,
         style={{ position: 'absolute', left: 0, top: floor * 0.35, width, height: floor * 0.65 }}
         testID="pile" accessible accessibilityLabel="Your money pile. Tap it to make the money jump."
         onStartShouldSetResponder={() => active} onMoveShouldSetResponder={() => active}
-        onResponderGrant={e => { // at the touch itself, not when the finger leaves
-          last.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
-          sim.poke(e.nativeEvent.locationX, e.nativeEvent.locationY + floor * 0.35); wakeLoop.current();
-        }}
+        onResponderGrant={e => { last.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, moved: 0 }; }}
         onResponderMove={e => {
           const { pageX: x, pageY: y, locationX: lx, locationY: ly } = e.nativeEvent, l = last.current, dx = x - l.x, dy = y - l.y;
-          l.x = x; l.y = y;
+          l.x = x; l.y = y; l.moved += Math.abs(dx) + Math.abs(dy);
           sim.push(lx, ly + floor * 0.35, dx, dy); wakeLoop.current();
         }}
-        onResponderRelease={() => {
+        onResponderRelease={e => {
+          if (last.current.moved < 8) { sim.poke(e.nativeEvent.locationX, e.nativeEvent.locationY + floor * 0.35); wakeLoop.current(); }
           if (web && !asked.current) { asked.current = true; Accelerometer.requestPermissionsAsync().catch(() => {}); } // Safari wants a tap first
         }}
       />

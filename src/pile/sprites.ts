@@ -20,7 +20,7 @@ export const eachMoving = (sim: Sim, put: Put) => {
   const t = sim.between;
   for (const i of sim.items) {
     const p = i.body.position, a = i.pa + (i.body.angle - i.pa) * t, size = (sim.r / DRAWN) * (i.dying ? Math.max(0, Math.min(1, i.dying)) : 1);
-    put(COIN[Math.max(Math.round(Math.abs(Math.sin(i.flip + Math.sin(i.turn) * i.wobble)) * 7), i.rest)], i.px + (p.x - i.px) * t, i.py + (p.y - i.py) * t + i.lift + (i.landed ? sim.dip : 0), Math.cos(a) * size, Math.sin(a) * size);
+    put(COIN[Math.max(Math.round(Math.abs(Math.sin(i.flip)) * 7), i.rest)], i.px + (p.x - i.px) * t, i.py + (p.y - i.py) * t + i.lift, Math.cos(a) * size, Math.sin(a) * size);
   }
   for (const b of sim.bits) {
     const size = b.size * Math.min(1, b.life / 20), k = 1 - t;
