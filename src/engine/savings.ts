@@ -3,7 +3,7 @@ export type Status = 'free'; // a day is smoke-free or simply left empty
 export type Habit = { from: string; perDay: number; packPrice: number; perPack: number };
 export type Goal = { name: string; amount: number };
 /** For testing. The extra coins are shown on Home but never count as savings. */
-export type Beta = { coins: number };
+export type Beta = { coins: number; /** The background being tried, see src/back/Backdrop.tsx. */ back?: string };
 export type Save = {
   v: 1;
   quitDate: string;

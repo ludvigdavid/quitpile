@@ -2,14 +2,15 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import { version } from '../../package.json';
 import { addDays, changeHabit, CURRENCIES, habitOn, money, readNumber, type Beta, type Save } from '../engine/savings';
+import { BACKS, backOf } from '../back/Backdrop';
 import { feel } from '../native/feel';
 import { askForReminders, remindersWork } from '../native/reminders';
 import { longDate, Month, shortDate } from '../ui/Month';
 import { AmountInput, Button, Card, Chips, Link, Page, Sheet, Stepper, T } from '../ui/parts';
 import { C } from '../ui/theme';
 
-type Open = 'perDay' | 'price' | 'perPack' | 'currency' | 'quit' | 'time' | 'reset' | null;
-const TITLES = { perDay: 'Cigarettes a day', price: 'Price of a pack', perPack: 'Cigarettes in a pack', currency: 'Currency', quit: 'Quit date', time: 'Reminder time', reset: 'Start over?' };
+type Open = 'back' | 'perDay' | 'price' | 'perPack' | 'currency' | 'quit' | 'time' | 'reset' | null;
+const TITLES = { back: 'Background', perDay: 'Cigarettes a day', price: 'Price of a pack', perPack: 'Cigarettes in a pack', currency: 'Currency', quit: 'Quit date', time: 'Reminder time', reset: 'Start over?' };
 const two = (n: number) => String(n).padStart(2, '0');
 
 export const Settings = ({ save, today, update, reset }: { save: Save; today: string; update: (f: (s: Save) => Save) => void; reset: () => void }) => {
@@ -45,7 +46,8 @@ export const Settings = ({ save, today, update, reset }: { save: Save; today: st
       </Group>
       <Group title="Testing">
         <Toggle text="Beta tester" on={!!beta} onChange={on => update(s => ({ ...s, beta: on ? { coins: 0 } : undefined }))} last={!beta} />
-        {beta ? <Row text="Test coins" value={beta.coins ? `Remove ${money(beta.coins, '').trim()}` : 'None'} onPress={() => set({ coins: 0 })} last /> : null}
+        {beta ? <Row text="Background" value={backOf(beta.back)} onPress={() => show('back')} /> : null}
+        {beta ? <Row text="Test coins" value={beta.coins ? `Remove ${money(beta.coins, '').trim()}` : 'None'} onPress={() => set({ ...beta, coins: 0 })} last /> : null}
       </Group>
       {beta ? <T size={15} color={C.soft} center>Add test coins with the buttons on Home. They never count as savings, and turning this off removes them.</T> : null}
       <Button quiet text="Start over" onPress={() => show('reset')} id="reset" />
@@ -54,6 +56,7 @@ export const Settings = ({ save, today, update, reset }: { save: Save; today: st
       <Sheet open={!!open} onClose={() => setOpen(null)} title={TITLES[kind]}>
         {kind === 'perDay' || kind === 'perPack' ? <><Stepper value={n} onChange={setN} max={100} id="n" />{fromToday}<Button text="Save" id="save" onPress={() => done(s => changeHabit(s, today, { [kind]: n }))} /></> : null}
         {kind === 'price' ? <><AmountInput text={text} onText={setText} currency={save.currency} id="amount" />{fromToday}<Button text="Save" id="save" disabled={!price} onPress={() => done(s => changeHabit(s, today, { packPrice: price! }))} /></> : null}
+        {kind === 'back' ? <><Chips items={[...BACKS]} value={backOf(beta?.back)} onPick={back => { if (beta) set({ ...beta, back }); setOpen(null); }} /><T size={15} color={C.soft} center>Waves and Mist move very slowly. Curves and Silk stand still.</T></> : null}
         {kind === 'currency' ? <><Chips items={CURRENCIES} value={save.currency} onPick={currency => done(s => ({ ...s, currency }))} /><T size={15} color={C.soft} center>Only the sign changes. Amounts are not converted.</T></> : null}
         {kind === 'quit' ? <><Card style={{ padding: 12 }}><Month at={date} min="2000-01-01" max={addDays(today, 60)} onDay={setDate} cell={d => (d === date ? { bg: C.berry, color: '#fff', label: 'chosen' } : { color: C.ink })} /></Card><T size={15} color={C.soft} center>{longDate(date)}. Days before it don't count.</T><Button text="Save" id="save" onPress={() => done(s => ({ ...s, quitDate: date }))} /></> : null}
         {kind === 'time' ? <><Stepper value={time[0]} min={0} max={23} onChange={x => setTime([x, time[1]])} show={x => two(x)} /><Stepper value={time[1] / 5} min={0} max={11} onChange={x => setTime([time[0], x * 5])} show={x => two(x * 5)} /><Button text="Save" id="save" onPress={() => done(s => ({ ...s, reminder: { ...s.reminder, hour: time[0], minute: time[1] } }))} /></> : null}

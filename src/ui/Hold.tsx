@@ -41,10 +41,10 @@ export const Hold = ({ text, onDone, on, width }: { text: string; onDone: () => 
 };
 
 /** The same button once there is nothing to hold for. */
-export const Calm = ({ text, note, onPress, id }: { text: string; note: string; onPress?: () => void; id?: string }) => {
+export const Calm = ({ text, note, onPress, id, light }: { text: string; note: string; onPress?: () => void; id?: string; /** On a coloured background. */ light?: boolean }) => {
   const since = useRef(Date.now()); // the finger that has just held the button must not press this one
   return (
-    <Press id={id} label={`${text}. ${note}`} disabled={!onPress} onPress={() => { if (Date.now() - since.current > 700) onPress?.(); }} style={{ height: MAIN, borderRadius: MAIN / 2, backgroundColor: C.blush, alignItems: 'center', justifyContent: 'center' }}>
+    <Press id={id} label={`${text}. ${note}`} disabled={!onPress} onPress={() => { if (Date.now() - since.current > 700) onPress?.(); }} style={{ height: MAIN, borderRadius: MAIN / 2, backgroundColor: light ? C.card : C.blush, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ alignItems: 'center' }}><T size={18} w="heavy" color={C.berry} center>{text}</T><T size={14} w="bold" color={C.soft} center>{note}</T></View>
     </Press>
   );

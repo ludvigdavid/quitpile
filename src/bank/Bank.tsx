@@ -8,11 +8,11 @@ import { useSurface } from './surface';
 
 /** drop: a coin for each value, and onValue is called with it as the coin goes in. */
 export type BankHandle = { drop(values: number[], delay?: number): void; leave(n: number): void; confetti(x: number, y: number): void };
-type Props = { width: number; height: number; /** The free room between the texts and the button. */ top: number; floor: number; active: boolean; sound: boolean; haptics: boolean; full: boolean; onValue: (value: number, last: boolean, gap: number) => void };
+type Props = { width: number; height: number; /** The free room between the texts and the button. */ top: number; floor: number; active: boolean; sound: boolean; haptics: boolean; full: boolean; /** The blush circle behind it. */ disc?: boolean; onValue: (value: number, last: boolean, gap: number) => void };
 const useNativeDriver = Platform.OS !== 'web';
 
 /** The piggy bank in the middle, with the coins drawn over the whole screen without catching touches. */
-export const Bank = forwardRef<BankHandle, Props>(function Bank({ width, height, top, floor, active, sound, haptics, full, onValue }, ref) {
+export const Bank = forwardRef<BankHandle, Props>(function Bank({ width, height, top, floor, active, sound, haptics, full, disc: circle = true, onValue }, ref) {
   const { ready, draw, view } = useSurface(width, height);
   const room = floor - top, w = Math.min(width * 0.66, 300, (room * 0.78) / pig.ratio), h = w * pig.ratio, left = (width - w) / 2, y = top + (room - h) * 0.56;
   const flow = useMemo(() => new Flow({ x: left + w * pig.slotX, y: y + h * pig.slotY }, w * 0.064), [left, w, y, h]);
@@ -61,7 +61,7 @@ export const Bank = forwardRef<BankHandle, Props>(function Bank({ width, height,
   const [fx, fy, fw, fh] = pig.front.map(v => v * w), disc = Math.min(width * 0.98, room * 1.02);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <View pointerEvents="none" style={{ position: 'absolute', left: (width - disc) / 2, top: y + h * 0.5 - disc / 2, width: disc, height: disc, borderRadius: disc / 2, backgroundColor: C.blush }} />
+      {circle ? <View pointerEvents="none" style={{ position: 'absolute', left: (width - disc) / 2, top: y + h * 0.5 - disc / 2, width: disc, height: disc, borderRadius: disc / 2, backgroundColor: C.blush }} /> : null}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left, top: y, width: w, height: h }, move]}><Image source={require('../../assets/pig.png')} style={{ width: w, height: h }} /></Animated.View>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">{view}</View>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left, top: y, width: w, height: h }, move]}><Image source={require('../../assets/pig-front.png')} style={{ position: 'absolute', left: fx, top: fy, width: fw, height: fh }} /></Animated.View>
