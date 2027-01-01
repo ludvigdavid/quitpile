@@ -75,6 +75,11 @@ jobs:
           xcrun simctl launch "$DEV" se.quitpile.app; sleep 3
           xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/shots/rain.png"; sleep 9
           xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/shots/pile.png"
+          # Small copies in the log, for reading the result without downloading the artifact.
+          for f in wizard rain pile; do
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 480 "$RUNNER_TEMP/shots/$f.png" --out "$RUNNER_TEMP/$f.jpg" > /dev/null
+            echo "PICTURE $f"; base64 -i "$RUNNER_TEMP/$f.jpg" | fold -w 4000; echo "END"
+          done
           xcrun simctl spawn "$DEV" launchctl list > "$RUNNER_TEMP/running.txt"
           grep -q se.quitpile.app "$RUNNER_TEMP/running.txt" || { echo "::error::The app has stopped"; exit 1; }
       - uses: actions/upload-artifact@v4
