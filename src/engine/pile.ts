@@ -14,7 +14,7 @@ export const compose = (cigarettes: number): Pile => {
     const step = WORTH[up] / WORTH[kind], n = Math.floor((p[kind] - keep) / step);
     p[kind] -= n * step; p[up] += n;
   }
-  // 30+ years in: the bars take over, and some coins make room.
+  // From about 50,000 cigarettes the bars take over, and some coins make room.
   if (count(p) > CAP) p.coin = Math.max(20, p.coin - (count(p) - CAP));
   p.bar = Math.min(p.bar, CAP - p.coin - p.bill - p.bag);
   return p;

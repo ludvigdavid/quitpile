@@ -55,7 +55,10 @@ export class Sim {
   rain(coins: number, total: number, delay = 0) {
     this.want = compose(total);
     let t = Math.max(this.time + delay, this.queue.length ? this.queue[this.queue.length - 1].at : 0);
-    const n = Math.min(coins, 60), gap = Math.max(28, Math.min(85, 1500 / n));
+    const n = Math.min(coins, 60), now = { coin: n, bill: 0, bag: 0, bar: 0 };
+    for (const i of this.items) now[i.kind]++;
+    this.rescale(now); // room for the new coins before the old ones are swapped
+    const gap = Math.max(28, Math.min(85, 1500 / n));
     for (let i = 0; i < n; i++) this.queue.push({ kind: 'coin', at: (t += gap * (0.6 + Math.random() * 0.8)) });
     this.swapAt = t + 1500;
   }
@@ -64,7 +67,7 @@ export class Sim {
 
   private rescale(p: Pile) {
     const area = KINDS.reduce((a, k) => a + p[k] * AREA[k], 0) / 0.8;
-    const room = this.w * Math.min(300, this.floor * 0.5);
+    const room = this.w * Math.min(270, this.floor * 0.43);
     const s = Math.max(0.5, Math.min(1.45, Math.sqrt(room / Math.max(1, area))));
     const f = s / this.scale;
     if (Math.abs(f - 1) < 0.05) return;
