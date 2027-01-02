@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { version } from '../../package.json';
 import { again, canUndo, habitNow, inWords, key, longest, quitAt, undo, type Save } from '../engine/time';
 import { words } from '../engine/words';
+import { online } from '../online';
 import type { BetaDoors } from '../store';
 import { Bubble, Fold, Line, Rise, Title } from './Cell';
 import { Habits } from './Habits';
@@ -44,7 +45,7 @@ export const Settings = ({ save, now, put, width, open, onBack, beta, onBadges }
       <Line name="Longest time" value={inWords(longest(save, now))} />
       {canUndo(save, now) ? <Button id="undo" text="Take it back" onPress={() => done(undo(save))} /> : <Button id="again" text="Start again from now" onPress={() => done(again(save, Date.now()))} />}
     </Fold></Rise>}
-    <Rise i={7}><Fold id="set-about" head={<Head icon="info" name="About" value={version} />}><T size={16} color={C.soft}>Everything is stored on this phone only. The health steps come from {save.quit === 'vape' ? 'the US National Cancer Institute and published studies on vaping' : 'the World Health Organization, the CDC, the NHS and published studies'}. They are about people in general and can't replace a doctor.</T></Fold></Rise>
+    <Rise i={7}><Fold id="set-about" head={<Head icon="info" name="About" value={version} />}><T size={16} color={C.soft}>{online ? 'Your days, habits and money are stored on this phone only.' : 'Everything is stored on this phone only.'} The health steps come from {save.quit === 'vape' ? 'the US National Cancer Institute and published studies on vaping' : 'the World Health Organization, the CDC, the NHS and published studies'}. They are about people in general and can't replace a doctor.</T></Fold></Rise>
     <Rise i={8}><Fold id="set-beta" head={<Head icon="sparkle" name="Beta test" value={save.beta ? 'On' : 'Off'} />}><Beta save={save} now={now} put={put} doors={beta} onBadges={onBadges} /></Fold></Rise>
   </View>;
 };

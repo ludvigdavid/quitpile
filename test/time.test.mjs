@@ -123,3 +123,9 @@ test('rewards: with a badge', async () => {
   const cash = R.withBadge('money-3', 'Cinema'), rich = R.add(S.setHabit(s, { perDay: 20, packPrice: 50, perPack: 20 }, 0), cash, at(2)); assert.equal(say(rich, cash, at(2, 0)), 'Reward in about 18 days'); assert.deepEqual(R.inTurn(rich, at(2)).map(r => r.text), ['Massage', 'Cinema']); assert.equal(say(R.add(q, cash, at(2)), cash, at(2)), 'Reward waiting');
   const calm = R.withBadge('body-withdrawal', 'x'); assert.equal(say(R.add(q, calm, at(2)), calm, at(2)), 'Reward in 26 days'); for (const b of B.badges(rich, at(40))) assert.equal(b.ahead > 0, !b.on, b.id);
 });
+test('rewards: the same on every phone', async () => {
+  const R = await import('../src/engine/rewards.ts'), at = (d, h = 12) => t(2026, 12, 1 + d, h), w = R.withBadge('time-1-week', 'Massage'), m = R.withBadge('time-1-month', 'Spa'), own = R.reward(50, 'Own'), q = { ...R.add(S.start(t(2026, 12, 1)), own, at(1)), home: ['row'] }, names = s => s.rewards.map(r => r.text);
+  const a = R.sync(q, [w, m], at(2)); assert.deepEqual(names(a), ['Massage', 'Spa', 'Own']); assert.ok(a.home.includes('reward')); assert.equal(R.sync(a, [w, m], at(3)), a); assert.deepEqual(names(R.sync(a, [m], at(3))), ['Spa', 'Own']);
+  const got = R.receive(S.mark(a, '2026-12-07'), w.id, at(6)); assert.equal(R.sync(got, [w, m], at(6)), got); assert.deepEqual(names(R.sync(got, [], at(6))), ['Massage', 'Own']); // what she has got stays
+  const old = R.add(S.start(t(2026, 12, 1)), R.withBadge('time-1-week', 'Old'), at(1)); assert.deepEqual(names(R.sync(old, [w], at(2))), ['Massage']); assert.equal(R.sync(S.start(1), [], at(1)).rewards, undefined);
+});

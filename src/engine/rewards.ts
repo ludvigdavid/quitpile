@@ -1,7 +1,7 @@
 // Rewards that someone wrote: what it is stays hidden until it opens, with a badge or after a number of days without smoking from the quit date.
 import { badges, type Badge } from './badges.ts';
 import { key, midnight, wholeDays, type Save } from './time.ts';
-export type Reward = { id: string; /** The badge it opens with. Then days is 0. */ badge?: string; /** Without a badge: after how many days it opens, or how many lie between when it repeats. */ days: number; text: string; every?: true; /** Each time it was opened: the day, after how many days, and the quit time those counted from. */ log?: [day: string, at: number, since: number][]; /** It repeats and came late: those up to here are passed over. */ skip?: [at: number, since: number] };
+export type Reward = { id: string; /** The badge it opens with. Then days is 0. */ badge?: string; /** Without a badge: after how many days it opens, or how many lie between when it repeats. */ days: number; text: string; /** Came from the place all phones share, and goes when it is taken away there. */ shared?: true; every?: true; /** Each time it was opened: the day, after how many days, and the quit time those counted from. */ log?: [day: string, at: number, since: number][]; /** It repeats and came late: those up to here are passed over. */ skip?: [at: number, since: number] };
 export const LONGEST = 120, MOST_DAYS = 999;
 const DAY = 864e5;
 /** After how many days it opens next. "I smoked" starts a repeating one over. */
@@ -44,6 +44,11 @@ export const change = (s: Save, id: string, r: Reward, now: number): Save => (r.
 export const receive = (s: Save, id: string, now: number): Save => ({ ...s, rewards: s.rewards?.map(r => (r.id === id ? { ...r, log: [...(r.log ?? []), [key(new Date(now)), r.every ? Math.max(r.days, Math.floor(wholeDays(s, now) / r.days) * r.days) : r.days, s.since]] } : r)) });
 /** What was written in beta goes into the real save. Those that were there already keep what has been opened, and nothing that was only a test counts. */
 export const publish = (real: Save, list: Reward[], now: number): Save => withRow({ ...real, rewards: list.map(r => real.rewards?.find(x => x.id === r.id) ?? fresh(real, r, now)) });
+/** What all phones share goes into the real save. What she has opened stays, and so does what was only put on this phone. */
+export const sync = (real: Save, list: Reward[], now: number): Save => {
+  const old = real.rewards ?? [], rest = old.filter(x => !list.some(r => r.id === x.id) && (x.log?.length || (!x.shared && !list.some(r => r.badge && r.badge === x.badge)))), rewards = [...list.map(r => { const x = old.find(o => o.id === r.id); return x?.shared ? x : { ...(x ?? fresh(real, r, now)), shared: true as const }; }), ...rest];
+  return JSON.stringify(rewards) === JSON.stringify(old) ? real : withRow({ ...real, rewards });
+};
 /** What the menu in beta starts with: what was written there last time, and all that is real. */
 export const drafts = (real: Save, list: Reward[], now: number): Reward[] => [...publish(real, list, now).rewards!, ...(real.rewards ?? []).filter(r => !list.some(x => x.id === r.id))];
 

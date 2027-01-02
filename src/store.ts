@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { drafts, publish, type Reward } from './engine/rewards';
+import { drafts, fromMessage, publish, sync, toCode, type Reward } from './engine/rewards';
 import { upgrade, type Save } from './engine/time';
+import { fetchCodes, online, putCodes } from './online';
 
-const KEY = 'quitpile', BETA = 'quitpile-beta', DRAFTS = 'quitpile-rewards', OLD = 'quitpile-piggy'; // OLD: a piggy bank save as it was, in case that version is wanted again
+const KEY = 'quitpile', BETA = 'quitpile-beta', DRAFTS = 'quitpile-rewards', PASS = 'quitpile-password', OLD = 'quitpile-piggy'; // OLD: a piggy bank save as it was, in case that version is wanted again
 /** The time now, every second or every whole minute, while the app is open. */
 export const useNow = (every: 1000 | 60000) => {
   const [now, set] = useState(Date.now);
@@ -25,16 +26,27 @@ const real = async () => {
 /** The copy that beta works on, if beta is on. */
 const trial = async () => { try { const s = upgrade(JSON.parse((await AsyncStorage.getItem(BETA)) ?? 'null')); return s && { ...s, beta: true as const }; } catch { return null; } };
 export const useSave = () => {
-  const [save, set] = useState<Save | null | undefined>(undefined); // undefined while loading
+  const [save, set] = useState<Save | null | undefined>(undefined), latest = useRef(save); latest.current = save; // undefined while loading
   useEffect(() => {
     (async () => set((await trial()) ?? (await real())))().catch(() => set(null));
   }, []);
   const put = useCallback((s: Save | null) => { set(s); (s ? AsyncStorage.setItem(s.beta ? BETA : KEY, JSON.stringify(s)) : AsyncStorage.removeItem(KEY)).catch(() => {}); }, []);
+  // The rewards that all phones share: when the app starts or comes back, and now and then while it is open. Without a connection nothing changes.
+  const mine = !!save && !save.beta;
+  useEffect(() => {
+    if (!online || !mine) return; let gone = false;
+    const pull = () => { fetchCodes().then(({ codes }) => { const s = latest.current; if (gone || !s || s.beta) return; const n = sync(s, fromMessage(codes), Date.now()); if (n !== s) { latest.current = n; put(n); } }).catch(() => {}); };
+    pull(); const id = setInterval(pull, 3e5), sub = AppState.addEventListener('change', a => { if (a === 'active') pull(); }); return () => { gone = true; clearInterval(id); sub.remove(); };
+  }, [mine]);
   const beta = useRef({
     /** A copy to work on, with the rewards that were written there last time. */
     enter: async (s: Save) => { let list: Reward[] = []; try { list = JSON.parse((await AsyncStorage.getItem(DRAFTS)) ?? '[]'); } catch { /* none then */ } put({ ...s, beta: true, rewards: drafts(s, list, Date.now()) }); },
     /** Throws the copy away and goes back to the real save. Only the rewards are kept for the next time. */
     leave: async (s: Save) => { await AsyncStorage.setItem(DRAFTS, JSON.stringify(s.rewards ?? [])); await AsyncStorage.removeItem(BETA); set(await real()); },
+    /** Whether a password is known on this phone, and whether one has been chosen at all. */
+    password: async () => ({ known: !!(await AsyncStorage.getItem(PASS)), chosen: (await fetchCodes()).set }),
+    /** Gives all phones these rewards. Those that were opened on this phone go along, since others may not have got there. */
+    share: async (list: Reward[], typed: string) => { const pass = typed || (await AsyncStorage.getItem(PASS)) || '', answer = await putCodes(pass, list.map(toCode).join(' ')); if (answer === 'ok') { await AsyncStorage.setItem(PASS, pass); const s = await real(); if (s) await AsyncStorage.setItem(KEY, JSON.stringify(sync(s, list.map(({ log: _, skip: __, ...r }) => r), Date.now()))); } else if (answer === 'wrong') await AsyncStorage.removeItem(PASS); return answer; },
     /** The only thing from beta that reaches the real save: its rewards. */
     publish: async (list: Reward[]) => { const s = await real(); if (!s) throw new Error('nothing saved'); await AsyncStorage.setItem(KEY, JSON.stringify(publish(s, list, Date.now()))); },
   }).current;

@@ -1,0 +1,10 @@
+// Where the rewards that are the same on every phone are kept (tools/rewards.sql). Both values are public by design. Without them each phone has its own rewards.
+// Only the rewards go there. Her days, habits and money never leave the phone.
+const URL: string = '', KEY: string = '';
+export const online = !!URL;
+const call = async (name: string, body: object): Promise<unknown> => {
+  const r = await fetch(`${URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY, ...(KEY.startsWith('ey') ? { authorization: `Bearer ${KEY}` } : {}) }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json();
+};
+export const fetchCodes = async () => { const x = (await call('quitpile_get', {})) as { codes?: unknown; set?: unknown } | null; if (typeof x?.codes !== 'string') throw new Error('no answer'); return { codes: x.codes, /** Someone has chosen a password. */ set: x.set === true }; };
+export const putCodes = async (password: string, codes: string) => (await call('quitpile_put', { password, new_codes: codes })) as 'ok' | 'wrong' | 'short';

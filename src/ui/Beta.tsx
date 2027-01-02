@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { add, change, badgeOf, countdown, daysTo, fromMessage, LONGEST, message, MOST_DAYS, nextAt, remove, reward, withBadge, type Reward } from '../engine/rewards';
 import { wholeDays, type Save } from '../engine/time';
 import { words } from '../engine/words';
+import { online } from '../online';
 import type { BetaDoors } from '../store';
 import { Chips, Stepper, TextLine } from './inputs';
 import { Button, Link, T } from './parts';
@@ -41,6 +42,17 @@ const Form = ({ save, now, old, onSave, onTest, onClose }: { save: Save; now: nu
     {said ? <T size={15} color={accent} center>{said}</T> : null}
   </>;
 };
+/** Gives every phone the rewards. The password is asked for once on each phone that may do it. */
+const Share = ({ save, doors }: { save: Save; doors: BetaDoors }) => {
+  const { accent } = useTaste(), [pass, setPass] = useState(''), [has, setHas] = useState<{ known: boolean; chosen: boolean }>(), [busy, setBusy] = useState(false), [said, setSaid] = useState(''), list = save.rewards ?? [], look = () => { doors.password().then(setHas, () => setSaid('No connection. Try again in a while.')); };
+  useEffect(look, []);
+  const go = () => { setBusy(true); setSaid(''); doors.share(list, pass.trim()).then(a => { setSaid(a === 'ok' ? (list.length ? 'Done. Every phone gets these the next time Quitpile is opened.' : 'Done. There are no rewards on any phone now.') : a === 'wrong' ? 'Wrong password.' : 'At least 8 characters.'); if (a === 'ok') setPass(''); look(); }, () => setSaid('No connection. Nothing was changed.')).finally(() => setBusy(false)); };
+  return <>
+    {has && !has.known ? <><T size={16} w="heavy">{has.chosen ? 'Your password for the rewards' : 'Choose a password for the rewards'}</T><TextLine id="reward-pass" text={pass} onText={t => { setPass(t); setSaid(''); }} hint="At least 8 characters" label="Password" max={72} />{has.chosen ? null : <T size={14} color={C.soft}>Only someone with it can change the rewards. Write it down.</T>}</> : null}
+    <Button id="reward-share" text={busy ? 'One moment' : 'Use on all phones'} disabled={busy || !has || (!has.known && pass.trim().length < 8)} onPress={go} />
+    {said ? <T size={15} color={accent} center>{said}</T> : null}
+  </>;
+};
 const Menu = ({ save, now, put, doors, onBadges }: Props) => {
   const { accent } = useTaste(), [edit, setEdit] = useState<string>(), [test, popup] = useTest(), [said, setSaid] = useState(''), all = [...(save.rewards ?? [])].sort((a, b) => (daysTo(save, a, now) < daysTo(save, b, now) ? -1 : 1)), old = all.find(r => r.id === edit), toSend = all.filter(r => r.every || !r.log?.length);
   const play = (r: Reward) => test(shownFor(save, r, now)), keep = (s: Save) => { put(s); setSaid(''); };
@@ -57,10 +69,12 @@ const Menu = ({ save, now, put, doors, onBadges }: Props) => {
       <Button id="reward-badges" text="Go to the badges" onPress={onBadges} />
       <Link id="reward-new" text="Add one without a badge" onPress={() => setEdit('new')} />
       <Rule />
+      {online ? <Share save={save} doors={doors} /> : <>
       <Button id="reward-publish" text="Use on this phone" onPress={() => { doors.publish(save.rewards ?? []).then(() => setSaid(all.length ? 'Done. Turn off beta to see them count down in the real app on this phone.' : 'Done. There are no rewards in the real app on this phone now.'), () => setSaid('That did not work. Try again.')); }} />
       <Button id="reward-send-all" text="Send to another phone" disabled={!toSend.length} onPress={() => { send(message(...toSend)).then(x => { if (x !== 'no') setSaid(x === 'copied' ? 'Copied. Paste it in a message.' : 'Sent. Paste the whole message on the other phone, where you typed the PIN here.'); }); }} />
-      {said ? <T size={15} color={accent} center>{said}</T> : null}
       <T size={14} color={C.soft} center>Each phone has its own rewards. The same goes for Quitpile in Safari and on the Home Screen of one phone.</T>
+      </>}
+      {said ? <T size={15} color={accent} center>{said}</T> : null}
       <Link id="beta-off" text="Turn off beta" onPress={() => { doors.leave(save).catch(() => setSaid('That did not work. Try again.')); }} />
       <T size={14} color={C.soft} center>The rewards you wrote are kept in here for next time.</T>
     </>}
