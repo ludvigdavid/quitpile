@@ -7,11 +7,11 @@ import { T } from './parts';
 import { spot } from './party';
 import { Held } from './Sort';
 import { useTaste } from './taste';
-import { C, SHADOW } from './theme';
+import { C } from './theme';
 
 const useNativeDriver = Platform.OS !== 'web';
-/** A white cell with a soft shadow. */
-export const Cell = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ backgroundColor: C.card, borderRadius: 24, boxShadow: SHADOW }, style]}>{children}</View>;
+/** A white cell with a soft shadow; lighter than the page in the dark. */
+export const Cell = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ backgroundColor: C.card, borderRadius: 24, boxShadow: C.shadow }, style]}>{children}</View>;
 /** Comes up into its place, one after another. */
 export const Rise = ({ i = 0, children, style }: { i?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) => {
   const still = useStill(), v = useRef(new Animated.Value(still ? 1 : 0)).current;
@@ -19,8 +19,8 @@ export const Rise = ({ i = 0, children, style }: { i?: number; children: ReactNo
   return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>{children}</Animated.View>;
 };
 export const Bubble = ({ name, full, size = 42 }: { name: IconName; /** In the accent colour: accomplished. */ full?: boolean; size?: number }) => {
-  const { accent, tint } = useTaste();
-  return <View style={{ width: size, height: size, borderRadius: size * 0.34, backgroundColor: full ? accent : tint, alignItems: 'center', justifyContent: 'center' }}><Icon name={name} size={size * 0.56} color={full ? '#fff' : accent} /></View>;
+  const { accent, fill, tint } = useTaste();
+  return <View style={{ width: size, height: size, borderRadius: size * 0.34, backgroundColor: full ? fill : tint, alignItems: 'center', justifyContent: 'center' }}><Icon name={name} size={size * 0.56} color={full ? '#fff' : accent} /></View>;
 };
 /** Fills up to part when it is first shown. */
 export const Bar = ({ part }: { part: number }) => {

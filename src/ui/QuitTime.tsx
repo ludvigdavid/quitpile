@@ -13,9 +13,9 @@ const Turn = ({ value, of, step, onChange, name }: { value: number; of: number; 
 };
 /** Picks the day and the time she quit. */
 export const QuitTime = ({ at, now, onSave }: { at: number; now: number; onSave: (t: number) => void }) => {
-  const { accent, tint } = useTaste(), d = new Date(at), today = key(new Date(now)), [day, setDay] = useState(key(d)), [hour, setHour] = useState(d.getHours()), [minute, setMinute] = useState(d.getMinutes());
+  const { fill, tint } = useTaste(), d = new Date(at), today = key(new Date(now)), [day, setDay] = useState(key(d)), [hour, setHour] = useState(d.getHours()), [minute, setMinute] = useState(d.getMinutes());
   return <>
-    <View><Month at={day} min="1950-01-01" max={addDays(today, 60)} onDay={setDay} cell={k => (k === day ? { bg: accent, color: '#fff', label: 'chosen' } : { ring: k === today ? tint : undefined, color: C.ink })} /></View>
+    <View><Month at={day} min="1950-01-01" max={addDays(today, 60)} onDay={setDay} cell={k => (k === day ? { bg: fill, color: '#fff', label: 'chosen' } : { ring: k === today ? tint : undefined, color: C.ink })} /></View>
     <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 }}><Turn name="hour" value={hour} of={24} step={1} onChange={setHour} /><T size={26} w="heavy">:</T><Turn name="minute" value={minute} of={60} step={5} onChange={setMinute} /></View>
     <Button id="save" text={day === today ? 'Count from today' : `Count from ${longDate(day)}`} onPress={() => onSave(moment(day, hour, minute))} />
   </>;

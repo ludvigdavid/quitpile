@@ -14,7 +14,7 @@ import { Outfit_600SemiBold } from '@expo-google-fonts/outfit/600SemiBold';
 import { Outfit_800ExtraBold } from '@expo-google-fonts/outfit/800ExtraBold';
 import { loadAsync } from 'expo-font';
 import { createContext, useContext } from 'react';
-import { accentOf, mix } from './theme';
+import { accentOf, C, mix, paint } from './theme';
 
 const FILES: Record<string, number> = { BebasNeue_400Regular, Caveat_700Bold, DMSerifDisplay_400Regular, Fraunces_500Medium, Fraunces_700Bold, Nunito_700Bold, Nunito_900Black, Oswald_400Regular, Oswald_600SemiBold, Outfit_200ExtraLight, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_800ExtraBold };
 export type Font = {
@@ -32,8 +32,8 @@ export const FONTS: Font[] = [
 ];
 export const fontOf = (name?: string) => FONTS.find(f => f.name === name) ?? FONTS[0];
 export const loadFont = (f: Font) => loadAsync(Object.fromEntries([f.bold, f.heavy, f.huge].map(n => [n, FILES[n]])));
-/** Her choice of font and colour, for everything that is drawn. tint is the accent on white, very light. */
-export type Look = { font: Font; accent: string; tint: string };
-export const lookFor = (font?: string, accent?: string): Look => { const a = accentOf(accent).color; return { font: fontOf(font), accent: a, tint: mix('#FFFFFF', a, 0.11) }; };
+/** Her choice of font and colour, for everything that is drawn. accent is for letters and lines, fill for what has white on it, tint a trace of the accent on a cell. */
+export type Look = { font: Font; accent: string; fill: string; tint: string; dark: boolean };
+export const lookFor = (font?: string, name?: string, dark = false): Look => { const a = accentOf(name), accent = dark ? a.night : a.color; paint(dark); return { font: fontOf(font), accent, fill: a.color, tint: mix(C.card, accent, dark ? 0.14 : 0.11), dark }; };
 export const Taste = createContext<Look>(lookFor());
 export const useTaste = () => useContext(Taste);

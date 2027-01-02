@@ -1,4 +1,4 @@
-// What lies under the large cell on the counter, in her order.
+// What lies under the large cell on the counter, in her order. Money can only be shown or hidden: it has its place right under the button.
 import type { Save } from './time.ts';
 export const PARTS = ['money', 'health', 'badge', 'row', 'units', 'days', 'year', 'time'] as const;
 export type PartId = (typeof PARTS)[number];

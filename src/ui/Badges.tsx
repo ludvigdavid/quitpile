@@ -12,7 +12,7 @@ import { shortDate } from './Month';
 import { Button, Link, Press, Sheet, T } from './parts';
 import { spot } from './party';
 import { useTaste } from './taste';
-import { C, SHADOW } from './theme';
+import { C } from './theme';
 
 const KINDS: [Kind, string][] = [['time', 'Time'], ['row', 'Days in a row'], ['money', 'Money saved'], ['vapes', 'Vapes not used'], ['cigarettes', 'Cigarettes not smoked'], ['body', 'Your body']];
 const One = memo(function One({ b, width, onPress }: { b: Badge; width: number; onPress: (id: string) => void }) {
@@ -50,7 +50,7 @@ export const Unlocked = ({ fresh, bottom, onOpen, onGone }: { fresh: Badge[]; bo
   }, []);
   return (
     <Animated.View style={{ position: 'absolute', left: 20, right: 20, bottom: bottom + 12, zIndex: 4, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }}>
-      <Pressable testID="unlocked" onPress={onOpen} accessibilityRole="button" accessibilityLabel={`New badge: ${b.name}`} style={{ borderRadius: 24, backgroundColor: C.card, boxShadow: `${SHADOW}, 0px 6px 30px rgba(24,32,48,0.18)`, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Pressable testID="unlocked" onPress={onOpen} accessibilityRole="button" accessibilityLabel={`New badge: ${b.name}`} style={{ borderRadius: 24, backgroundColor: C.card, boxShadow: C.lift, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Animated.View style={{ transform: [{ scaleX: spin.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [1, 0, -1, 0, 1] }) }] }}><Medal {...b} on size={70} /></Animated.View>
         <View style={{ flex: 1 }}><T size={14} w="heavy" color={accent}>{fresh.length > 1 ? `${fresh.length} new badges` : 'New badge'}</T><T size={19} w="heavy">{b.name}</T>{b.kind === 'cigarettes' ? <T size={14} color={C.soft}>cigarettes not smoked</T> : b.kind === 'vapes' ? <T size={14} color={C.soft}>not used</T> : b.kind === 'money' ? <T size={14} color={C.soft}>saved</T> : null}</View>
       </Pressable>

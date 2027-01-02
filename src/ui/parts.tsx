@@ -50,7 +50,7 @@ export const Press = ({ children, onPress, style, label, disabled, selected, id 
   );
 };
 export const Button = ({ text, onPress, disabled, id }: { text: string; onPress: () => void; disabled?: boolean; id?: string }) => (
-  <Press onPress={onPress} disabled={disabled} id={id} style={[s.button, { backgroundColor: useTaste().accent }, disabled && { backgroundColor: C.line }]}>
+  <Press onPress={onPress} disabled={disabled} id={id} style={[s.button, { backgroundColor: useTaste().fill }, disabled && { backgroundColor: C.line }]}>
     <T size={17} w="heavy" color={disabled ? C.soft : '#fff'} center>{text}</T>
   </Press>
 );
@@ -62,8 +62,8 @@ export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,27,40,.35)' }]} onPress={onClose} accessibilityLabel="Close" />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" bounces={false} style={[s.sheet, { maxHeight: useWindowDimensions().height * 0.94 }]} contentContainerStyle={{ padding: 22, paddingBottom: i.bottom + 20, gap: 16 }}><T size={26} w="heavy">{title}</T>{children}</ScrollView></KeyboardAvoidingView>
+        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: C.scrim }]} onPress={onClose} accessibilityLabel="Close" />
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" bounces={false} style={[s.sheet, { backgroundColor: C.sheet, maxHeight: useWindowDimensions().height * 0.94 }]} contentContainerStyle={{ padding: 22, paddingBottom: i.bottom + 20, gap: 16 }}><T size={26} w="heavy">{title}</T>{children}</ScrollView></KeyboardAvoidingView>
         <ConfettiLayer />
       </View>
     </Modal>
@@ -72,5 +72,5 @@ export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClo
 
 export const s = StyleSheet.create({
   button: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
-  sheet: { backgroundColor: C.page, borderTopLeftRadius: 30, borderTopRightRadius: 30, flexGrow: 0, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, flexGrow: 0, width: '100%', maxWidth: 480, alignSelf: 'center' },
 });

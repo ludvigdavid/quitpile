@@ -14,7 +14,7 @@ const Slot = ({ id, width, lifted, at, children, onRect, drag }: { id: string; w
   useLayoutEffect(() => { Animated.timing(up, { toValue: lifted ? 1 : 0, duration: still ? 0 : 160, useNativeDriver }).start(); }, [lifted]);
   return (
     <View ref={box} testID={'sort-' + id} {...hand} onLayout={e => { const { x, y, width: w, height: h } = e.nativeEvent.layout; onRect({ x, y, w, h }); }} style={{ width, zIndex: lifted ? 10 : 0 }}>
-      <Animated.View style={{ borderRadius: 22, backgroundColor: lifted ? C.card : undefined, boxShadow: lifted ? '0px 2px 6px rgba(24,32,48,0.10), 0px 14px 30px rgba(24,32,48,0.20)' : undefined, transform: [{ translateX: at.x }, { translateY: at.y }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [1, 1.035] }) }] }}>{children}</Animated.View>
+      <Animated.View style={{ borderRadius: 22, backgroundColor: lifted ? C.card : undefined, boxShadow: lifted ? C.lift : undefined, transform: [{ translateX: at.x }, { translateY: at.y }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [1, 1.035] }) }] }}>{children}</Animated.View>
     </View>
   );
 };

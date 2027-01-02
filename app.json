@@ -2,10 +2,10 @@
   "expo": {
     "name": "Quitpile",
     "slug": "quitpile",
-    "version": "0.14.0",
+    "version": "0.15.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#FFFFFF",
     "ios": {
       "bundleIdentifier": "se.quitpile.app",
@@ -28,7 +28,11 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 300,
-          "backgroundColor": "#FFFFFF"
+          "backgroundColor": "#FFFFFF",
+          "dark": {
+            "image": "./assets/splash-dark.png",
+            "backgroundColor": "#0E1115"
+          }
         }
       ],
       "expo-font"

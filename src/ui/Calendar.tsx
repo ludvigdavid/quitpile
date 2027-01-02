@@ -15,7 +15,7 @@ import { C } from './theme';
 
 type Props = { days: Record<string, true>; first: string; today: string; width: number; onDay: (d: string) => void };
 const One = memo(function One({ month, days, first, today, width, onDay }: Props & { month: string }) {
-  const screen = useScreen(), { accent, tint } = useTaste(), [y, m] = month.split('-').map(Number), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate(), cell = Math.floor((width - 24) / 7), row = Math.min(54, cell + 4), dot = Math.min(42, cell - 4);
+  const screen = useScreen(), { accent, fill, tint } = useTaste(), [y, m] = month.split('-').map(Number), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate(), cell = Math.floor((width - 24) / 7), row = Math.min(54, cell + 4), dot = Math.min(42, cell - 4);
   const flows = (d: string, col: number, side: -1 | 1) => { const e = addDays(d, side); return !!days[d] && !!days[e] && col !== (side < 0 ? 0 : 6) && e.slice(0, 7) === month; };
   return (
     <View style={{ width, paddingHorizontal: (width - cell * 7) / 2, flexDirection: 'row', flexWrap: 'wrap', minHeight: row * 6 }}>
@@ -25,7 +25,7 @@ const One = memo(function One({ month, days, first, today, width, onDay }: Props
         return (
           <Pressable key={d} testID={'day-' + d} disabled={!open} onPress={e => { tick(); if (!on) party(spot(e, screen), { n: 32, width: 40 }); onDay(d); }} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !open }} accessibilityLabel={`${now ? 'Today' : longDate(d)}${on ? ', marked' : ''}`} style={{ width: cell, height: row, alignItems: 'center', justifyContent: 'center' }}>
             {([-1, 1] as const).map(side => flows(d, col, side) ? <View key={side} style={{ position: 'absolute', top: (row - dot) / 2, height: dot, left: side < 0 ? 0 : cell / 2, width: cell / 2 + 0.5, backgroundColor: tint }} /> : null)}
-            <View style={{ width: dot, height: dot, borderRadius: dot / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? accent : undefined, borderWidth: !on && now ? 2 : 0, borderColor: accent }}><T size={16} exact w={on || now ? 'heavy' : 'bold'} color={on ? '#fff' : now ? accent : open ? C.ink : C.faint}>{i + 1}</T></View>
+            <View style={{ width: dot, height: dot, borderRadius: dot / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? fill : undefined, borderWidth: !on && now ? 2 : 0, borderColor: accent }}><T size={16} exact w={on || now ? 'heavy' : 'bold'} color={on ? '#fff' : now ? accent : open ? C.ink : C.faint}>{i + 1}</T></View>
           </Pressable>
         );
       })}
