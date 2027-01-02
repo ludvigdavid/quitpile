@@ -31,7 +31,7 @@ export default function App() {
   return <SafeAreaProvider><Main /></SafeAreaProvider>;
 }
 function Main() {
-  const [save, put] = useSave(), [fonts, setFonts] = useState(false), [box, setBox] = useState({ w: 0, h: 0 }), [shown, setShown] = useState(false), [tab, setTab] = useState<Tab>('home'), [set, setSet] = useState(false), [open, setOpen] = useState<string>(), [fresh, setFresh] = useState<string[]>([]);
+  const [save, put, beta] = useSave(), [fonts, setFonts] = useState(false), [box, setBox] = useState({ w: 0, h: 0 }), [shown, setShown] = useState(false), [tab, setTab] = useState<Tab>('home'), [set, setSet] = useState(false), [open, setOpen] = useState<string>(), [fresh, setFresh] = useState<string[]>([]);
   const now = useNow(tab === 'home' && !set ? 1000 : 60000), inset = useInset(), screen = useScreen(), bar = useTabsHigh(), known = save !== undefined, night = useColorScheme() === 'dark', dark = save?.theme ? save.theme === 'dark' : night, taste = useMemo(() => lookFor(save?.font, save?.look, dark), [save?.font, save?.look, dark]), ready = fonts && known && box.w > 0;
   const latest = useRef(save), minute = Math.floor(now / 6e4) * 6e4, today = key(new Date(now)); latest.current = save;
   useEffect(() => { if (known) loadFont(taste.font).catch(() => {}).then(() => setFonts(true)); }, [known]); // only her font, so the page opens fast
@@ -48,7 +48,7 @@ function Main() {
     if (!more.length) { keep(); return; }
     const id = setTimeout(() => { setFresh(more); keep(); }, 900); return () => clearTimeout(id); // after the confetti has gone up
   }, [ids, shown, !!save]);
-  const page = (s: Save) => set ? <Settings save={s} now={now} put={put} width={box.w} open={open} onBack={() => { setOpen(undefined); setSet(false); }} /> : tab === 'stats' ? <Stats save={s} now={whole} onHabits={habits} /> : tab === 'calendar' ? <Calendar save={s} today={today} width={box.w} onDay={onDay} /> : <Badges save={s} now={whole} width={box.w} onHabits={habits} />;
+  const page = (s: Save) => set ? <Settings save={s} now={now} put={put} beta={beta} width={box.w} open={open} onBack={() => { setOpen(undefined); setSet(false); }} /> : tab === 'stats' ? <Stats save={s} now={whole} onHabits={habits} /> : tab === 'calendar' ? <Calendar save={s} today={today} width={box.w} onDay={onDay} /> : <Badges save={s} now={whole} width={box.w} onHabits={habits} />;
   return (
     <Taste value={taste}><StatusBar style={dark ? 'light' : 'dark'} /><View style={{ flex: 1, backgroundColor: C.page, alignItems: 'center' }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 480, overflow: 'hidden' }} onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!typing()) setBox(b => (b.w === w && b.h === h ? b : { w, h })); }}>

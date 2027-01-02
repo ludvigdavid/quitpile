@@ -4,7 +4,7 @@ import { badges } from '../engine/badges';
 import { home, type PartId } from '../engine/home';
 import { addDays, cells, clock, firstDay, inWords, key, parse, parts, type Save } from '../engine/time';
 import { left, percent, progress, stepsFor } from '../engine/health';
-import { countdown, daysTo, opened, waiting } from '../engine/rewards';
+import { countdown, daysTo, nextAt, opened, waiting } from '../engine/rewards';
 import { words } from '../engine/words';
 import { stats } from '../engine/stats';
 import { Bar, Bubble, Cell, Fold, Line, Rise } from './Cell';
@@ -74,7 +74,7 @@ const look = (save: Save, now: number) => {
     if (id === 'health') return { icon: 'heart', name: 'Health', note: ahead[0] ? `${ahead[0].name} ${percent(ahead[0].part)}` : 'All accomplished', value: `${steps.length - ahead.length} of ${steps.length}`, part: 0, body: <>{ahead.map(s => <Short key={s.name} {...s} />)}<T size={14} color={C.soft}>Time passed towards what usually happens, not a measurement of you. Statistics has the sources.</T></> };
     if (id === 'reward') {
       const [first, ...later] = waiting(save), had = opened(save), part = first ? Math.min(0.999, 1 - daysTo(save, first, now) / first.days) : 1, title = first ? countdown(save, first, now) : 'Rewards'; if (!first && !had.length) return null;
-      return { icon: 'gift', name: title, note: first ? (title === 'Reward today' ? 'It opens when you mark today' : 'A surprise is waiting') : `${had.length} opened`, value: '', part, body: <>{first ? <View style={{ gap: 5 }}><Bar part={Math.max(0, part)} /><T size={13} color={C.soft}>Opens after {first.days} {words(save).free.toLowerCase()} {first.days === 1 ? 'day' : 'days'}</T></View> : null}{later.map(r => <Line key={r.id} name="Another one" value={countdown(save, r, now).replace('Reward ', '')} />)}{had.map(r => <Line key={r.id} name={`${r.days}\u00a0${r.days === 1 ? 'day' : 'days'}`} value={r.text} />)}</> };
+      return { icon: 'gift', name: title, note: first ? (title === 'Reward today' ? 'It opens when you mark today' : 'A surprise is waiting') : `${had.length} opened`, value: '', part, body: <>{first ? <View style={{ gap: 5 }}><Bar part={Math.max(0, part)} /><T size={13} color={C.soft}>Opens after {nextAt(save, first)} {words(save).free.toLowerCase()} {nextAt(save, first) === 1 ? 'day' : 'days'}</T></View> : null}{later.map(r => <Line key={r.id} name="Another one" value={countdown(save, r, now).replace('Reward ', '')} />)}{had.map(r => <Line key={r.at + r.day + r.text} name={`${r.at}\u00a0${r.at === 1 ? 'day' : 'days'}`} value={r.text} />)}</> };
     }
     if (id === 'badge') return next ? { icon: 'medal', name: 'Next badge', note: next.left, value: next.name, part: next.part } : null;
     const s = all.find(x => x.id === (id === 'units' ? (save.quit === 'vape' ? 'vapes' : 'cigarettes') : id)); if (!s) return id === 'money' ? { icon: 'coin', name: 'Money saved', note: `Tap to ${words(save).add.toLowerCase()}`, value: '', part: 0 } : null;
@@ -110,7 +110,7 @@ export const Home = ({ save, now, width, height, top, bottom, onDay, onHabits, o
   const pad = low ? 11 : 15, inner = w - pad * 2, free = words(save).free, four = ahead ? cells(save, now).map(c => ({ ...c, n: parts(now, save.since).find(p => p.unit === c.unit)?.n ?? 0 })) : cells(save, now);
   return (
     <ScrollView testID="page" scrollEnabled={!drag} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + (low ? 4 : 12), paddingBottom: bottom + 14, paddingHorizontal: 20, gap: low ? 10 : 12 }}>
-      <Rise i={-1} style={{ paddingRight: 52 }}><T size={low ? 25 : 32} w="heavy" fixed>{ahead ? `Soon ${free.toLowerCase()}` : free}</T><T exact size={15} color={C.soft} style={{ marginTop: -2 }}>{ahead ? 'From' : 'Since'} {shortDate(key(new Date(save.since)))}</T><View style={{ position: 'absolute', right: -2, top: low ? 0 : 4 }}><Press id="settings" label="Settings" onPress={onSettings} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: C.field }}><Icon name="gear" size={25} color={C.quiet} /></Press></View></Rise>
+      <Rise i={-1} style={{ paddingRight: 52 }}><T size={low ? 25 : 32} w="heavy" fixed>{ahead ? `Soon ${free.toLowerCase()}` : free}</T><T exact size={15} color={C.soft} style={{ marginTop: -2 }}>{ahead ? 'From' : 'Since'} {shortDate(key(new Date(save.since)))}{save.beta ? ' · Beta, not your real days' : ''}</T><View style={{ position: 'absolute', right: -2, top: low ? 0 : 4 }}><Press id="settings" label="Settings" onPress={onSettings} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: C.field }}><Icon name="gear" size={25} color={C.quiet} /></Press></View></Rise>
       <Rise><Cell style={{ padding: pad, gap: low ? 9 : 14, borderRadius: 28 }}>
         <View testID="time" accessibilityLabel={inWords(four)} style={{ flexDirection: 'row', gap: GAP }}>{four.map(c => <Count key={c.unit} {...c} width={(inner - GAP * 3) / 4} height={low ? 76 : 100} />)}</View>
         <Clock save={save} now={now} size={low ? 16 : 20} />

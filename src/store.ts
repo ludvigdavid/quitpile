@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { drafts, publish, type Reward } from './engine/rewards';
 import { upgrade, type Save } from './engine/time';
 
-const KEY = 'quitpile', OLD = 'quitpile-piggy'; // OLD: a piggy bank save as it was, in case that version is wanted again
+const KEY = 'quitpile', BETA = 'quitpile-beta', DRAFTS = 'quitpile-rewards', OLD = 'quitpile-piggy'; // OLD: a piggy bank save as it was, in case that version is wanted again
 /** The time now, every second or every whole minute, while the app is open. */
 export const useNow = (every: 1000 | 60000) => {
   const [now, set] = useState(Date.now);
@@ -15,15 +16,28 @@ export const useNow = (every: 1000 | 60000) => {
   }, [every]);
   return now;
 };
+/** The real save. */
+const real = async () => {
+  const t = await AsyncStorage.getItem(KEY), raw = t ? JSON.parse(t) : null, s = upgrade(raw);
+  if (raw?.v === 1) { await AsyncStorage.setItem(OLD, t!); if (s) await AsyncStorage.setItem(KEY, JSON.stringify(s)); }
+  return s;
+};
+/** The copy that beta works on, if beta is on. */
+const trial = async () => { try { const s = upgrade(JSON.parse((await AsyncStorage.getItem(BETA)) ?? 'null')); return s && { ...s, beta: true as const }; } catch { return null; } };
 export const useSave = () => {
   const [save, set] = useState<Save | null | undefined>(undefined); // undefined while loading
   useEffect(() => {
-    (async () => {
-      const t = await AsyncStorage.getItem(KEY), raw = t ? JSON.parse(t) : null, s = upgrade(raw);
-      if (raw?.v === 1) { await AsyncStorage.setItem(OLD, t!); if (s) await AsyncStorage.setItem(KEY, JSON.stringify(s)); }
-      set(s);
-    })().catch(() => set(null));
+    (async () => set((await trial()) ?? (await real())))().catch(() => set(null));
   }, []);
-  const put = useCallback((s: Save | null) => { set(s); (s ? AsyncStorage.setItem(KEY, JSON.stringify(s)) : AsyncStorage.removeItem(KEY)).catch(() => {}); }, []);
-  return [save, put] as const;
+  const put = useCallback((s: Save | null) => { set(s); (s ? AsyncStorage.setItem(s.beta ? BETA : KEY, JSON.stringify(s)) : AsyncStorage.removeItem(KEY)).catch(() => {}); }, []);
+  const beta = useRef({
+    /** A copy to work on, with the rewards that were written there last time. */
+    enter: async (s: Save) => { let list: Reward[] = []; try { list = JSON.parse((await AsyncStorage.getItem(DRAFTS)) ?? '[]'); } catch { /* none then */ } put({ ...s, beta: true, rewards: drafts(s, list, Date.now()) }); },
+    /** Throws the copy away and goes back to the real save. Only the rewards are kept for the next time. */
+    leave: async (s: Save) => { await AsyncStorage.setItem(DRAFTS, JSON.stringify(s.rewards ?? [])); await AsyncStorage.removeItem(BETA); set(await real()); },
+    /** The only thing from beta that reaches the real save: its rewards. */
+    publish: async (list: Reward[]) => { const s = await real(); if (!s) throw new Error('nothing saved'); await AsyncStorage.setItem(KEY, JSON.stringify(publish(s, list, Date.now()))); },
+  }).current;
+  return [save, put, beta] as const;
 };
+export type BetaDoors = ReturnType<typeof useSave>[2];

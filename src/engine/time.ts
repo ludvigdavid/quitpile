@@ -9,6 +9,7 @@ export type Save = {
   /** Days marked in the calendar. A mark on today counts the whole day in at once; other marks change no numbers. */ days: Record<string, true>; /** The day whose mark "I smoked" took away, in case that is undone. */ unmarked?: string;
   /** What she used to smoke. A new price counts from that moment. Empty until she fills it in. */ habits: Habit[];
   /** Empty for cigarettes. */ quit?: 'vape';
+  /** A copy for trying out what is new. Kept apart, so the real save stays as it was (store.ts). */ beta?: true;
   currency: string; /** Names in src/ui/theme.ts and src/ui/taste.ts; empty for the usual. */ look: string; font: string; /** Empty follows the phone. */ theme?: 'light' | 'dark'; /** No sound with the confetti. */ quiet?: true; /** Badges that were there last time, so only new ones are celebrated. */ seen?: string[]; /** The parts under the large cell on the counter that she wants to see, in her order (home.ts). */ home?: string[]; /** Written by someone for her, hidden until the days are there (rewards.ts). */ rewards?: Reward[];
 };
 export type Unit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'min' | 'sec';
@@ -84,7 +85,7 @@ export const undo = (s: Save): Save => {
   return s.past.length ? { ...rest, since: s.past.at(-1)![0], past: s.past.slice(0, -1), days: unmarked ? { ...s.days, [unmarked]: true } : s.days } : s;
 };
 /** Another quit time. Earlier times may not overlap it. */
-export const quitAt = (s: Save, since: number): Save => ({ ...s, since, past: s.past.filter(([a]) => a < since).map(([a, b]) => [a, Math.min(b, since)]) });
+export const quitAt = (s: Save, since: number): Save => ({ ...s, since, past: s.past.filter(([a]) => a < since).map(([a, b]) => [a, Math.min(b, since)]), ...(s.rewards ? { rewards: s.rewards.map(r => ({ ...r, ...(r.skip ? { skip: [r.skip[0], r.skip[1] === s.since ? since : r.skip[1]] as [number, number] } : {}), ...(r.log ? { log: r.log.map(([d, at, from]): [string, number, number] => [d, at, from === s.since ? since : from]) } : {}) })) } : {}) });
 export const mark = (s: Save, day: string): Save => { const days = { ...s.days }; if (days[day]) delete days[day]; else days[day] = true; return { ...s, days }; };
 /** The first day that can be marked. */
 export const firstDay = (s: Save) => key(new Date(Math.min(s.since, ...s.past.map(p => p[0]))));
