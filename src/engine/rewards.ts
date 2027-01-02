@@ -20,6 +20,7 @@ export const daysTo = (s: Save, r: Reward, now: number) => (r.badge ? (badgeOf(s
 export const partOf = (s: Save, r: Reward, now: number) => (r.badge ? (badgeOf(s, r, now)?.part ?? 0) : Math.max(0, Math.min(0.999, 1 - daysTo(s, r, now) / r.days)));
 /** Those still to come, the next one first. */
 export const inTurn = (s: Save, now: number) => waiting(s).sort((a, b) => { const x = daysTo(s, a, now), y = daysTo(s, b, now); return x === y ? 0 : x - y; });
+/** Those that wait for her to open them. */
 export const due = (s: Save, now: number) => (s.paused || s.since > now ? [] : inTurn(s, now).filter(r => (r.badge ? !!badgeOf(s, r, now)?.on : nextAt(s, r) <= wholeDays(s, now))));
 /** "Reward in 12 days". On the last day it opens as soon as today is marked, unless its badge counts something else. Money and what wasn't smoked are only known about. */
 export const countdown = (s: Save, r: Reward, now: number) => {

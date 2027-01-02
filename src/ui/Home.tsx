@@ -5,7 +5,7 @@ import { home, type PartId } from '../engine/home';
 import { addDays, cells, clock, firstDay, inWords, key, parse, parts, type Save } from '../engine/time';
 import { left, percent, progress, stepsFor } from '../engine/health';
 import { told } from '../engine/items';
-import { countdown, inTurn, nameOf, nextAt, opened, partOf } from '../engine/rewards';
+import { countdown, due, inTurn, nameOf, nextAt, opened, partOf, type Reward } from '../engine/rewards';
 import { words } from '../engine/words';
 import { stats } from '../engine/stats';
 import { Bar, Bubble, Cell, Fold, Line, Rise } from './Cell';
@@ -17,6 +17,7 @@ import { longDate, shortDate } from './Month';
 import { Button, Digits, Press, Sheet, T } from './parts';
 import { spot } from './party';
 import { Held, Sort } from './Sort';
+import { Waiting } from './Waiting';
 import { useTaste } from './taste';
 import { C, mix } from './theme';
 
@@ -75,7 +76,7 @@ const look = (save: Save, now: number) => {
     if (id === 'health') return { icon: 'heart', name: 'Health', note: ahead[0] ? `${ahead[0].name} ${percent(ahead[0].part)}` : 'All accomplished', value: `${steps.length - ahead.length} of ${steps.length}`, part: 0, body: <>{ahead.map(s => <Short key={s.name} {...s} />)}<T size={14} color={C.soft}>Time passed towards what usually happens, not a measurement of you. Statistics has the sources.</T></> };
     if (id === 'reward') {
       const [first, ...later] = inTurn(save, now), had = opened(save, now), part = first ? partOf(save, first, now) : 1, title = first ? countdown(save, first, now) : 'Rewards'; if (!first && !had.length) return null;
-      return { icon: 'gift', name: title, note: first ? (title === 'Reward today' && !save.days[key(new Date(now))] ? 'It opens when you mark today' : 'A surprise is waiting') : `${had.length} opened`, value: '', part, body: <>{first ? <View style={{ gap: 5 }}><Bar part={part} /><T size={13} color={C.soft}>{first.badge ? `Opens with the badge ${nameOf(save, first, now)}` : `Opens after ${nextAt(save, first)} ${words(save).free.toLowerCase()} ${nextAt(save, first) === 1 ? 'day' : 'days'}`}</T></View> : null}{later.map(r => <Line key={r.id} name={nameOf(save, r, now)} value={countdown(save, r, now).replace('Reward ', '')} />)}{had.map(r => <Line key={r.at + r.day + r.text} name={r.name} value={told(r.text)} />)}</> };
+      return { icon: 'gift', name: title, note: first ? (title === 'Reward today' && !save.days[key(new Date(now))] ? 'Yours when you mark today' : 'A surprise is waiting') : `${had.length} opened`, value: '', part, body: <>{first ? <View style={{ gap: 5 }}><Bar part={part} /><T size={13} color={C.soft}>{first.badge ? `Opens with the badge ${nameOf(save, first, now)}` : `Opens after ${nextAt(save, first)} ${words(save).free.toLowerCase()} ${nextAt(save, first) === 1 ? 'day' : 'days'}`}</T></View> : null}{later.map(r => <Line key={r.id} name={nameOf(save, r, now)} value={countdown(save, r, now).replace('Reward ', '')} />)}{had.map(r => <Line key={r.at + r.day + r.text} name={r.name} value={told(r.text)} />)}</> };
     }
     if (id === 'badge') return next ? { icon: 'medal', name: 'Next badge', note: next.left, value: next.name, part: next.part } : null;
     const s = all.find(x => x.id === (id === 'units' ? (save.quit === 'vape' ? 'vapes' : 'cigarettes') : id)); if (!s) return id === 'money' ? { icon: 'coin', name: 'Money saved', note: `Tap to ${words(save).add.toLowerCase()}`, value: '', part: 0 } : null;
@@ -83,15 +84,15 @@ const look = (save: Save, now: number) => {
   };
 };
 /** Money in a cell of its own, with a bar; then health and more in her order: hold one and drag it, or Edit. Only drawn again when the minute changes. */
-const More = memo(function More({ save, now, width, onHabits, onBadges, onArrange, onDragging }: { save: Save; now: number; width: number; onHabits: () => void; onBadges: () => void; onArrange: (ids: PartId[]) => void; onDragging: (on: boolean) => void }) {
-  const { accent, fill, tint } = useTaste(), { shown, hidden } = home(save), of = look(save, now), [edit, setEdit] = useState(false), cash = shown.includes('money') ? of('money') : null, free = shown.filter(id => id !== 'money'), put = (ids: PartId[]) => onArrange(shown.includes('money') ? ['money', ...ids] : ids), items = free.map(id => ({ id, x: of(id) })).filter(i => i.x);
-  const row = (id: PartId, x: NonNullable<ReturnType<typeof of>>) => x.body ? <Fold flat id={'home-' + id} head={<Row {...x} />}>{x.body}</Fold> : <Go id={'home-' + id} onPress={onBadges}><Row {...x} /></Go>;
+const More = memo(function More({ save, now, width, onHabits, onBadges, onWaiting, onArrange, onDragging }: { onWaiting: (r: Reward) => void; save: Save; now: number; width: number; onHabits: () => void; onBadges: () => void; onArrange: (ids: PartId[]) => void; onDragging: (on: boolean) => void }) {
+  const { accent, fill, tint } = useTaste(), { shown, hidden } = home(save), wait = due(save, now), of = look(save, now), [edit, setEdit] = useState(false), cash = shown.includes('money') ? of('money') : null, free = shown.filter(id => id !== 'money'), put = (ids: PartId[]) => onArrange(shown.includes('money') ? ['money', ...ids] : ids), items = [...(wait.length && !free.includes('reward') ? ['reward' as const] : []), ...free].map(id => ({ id, x: of(id) })).filter(i => i.x); // one that waits also shows when its row is hidden
+  const row = (id: PartId, x: NonNullable<ReturnType<typeof of>>) => id === 'reward' && wait.length ? <Waiting save={save} now={now} all={wait} onPress={() => onWaiting(wait[0])} /> : x.body ? <Fold flat id={'home-' + id} head={<Row {...x} />}>{x.body}</Fold> : <Go id={'home-' + id} onPress={onBadges}><Row {...x} /></Go>;
   const swap = (i: number, k: number) => { const a = [...free]; [a[i], a[k]] = [a[k], a[i]]; put(a); }, small = (icon: IconName, label: string, off: boolean, onPress: () => void) => <Press id={label.toLowerCase().replaceAll(' ', '-')} label={label} disabled={off} onPress={onPress} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: off ? C.field : tint }}><Icon name={icon} size={18} width={2.4} color={off ? C.faint : accent} /></Press>;
   // Before the quit date there is nothing to show for most of them, but they can be arranged already
   const names: Record<PartId, [string, IconName]> = { money: ['Money saved', 'coin'], reward: ['Reward', 'gift'], health: ['Health', 'heart'], badge: ['Next badge', 'medal'], row: ['Days in a row', 'flame'], units: [save.quit === 'vape' ? 'Vapes not used' : 'Cigarettes not smoked', words(save).icon], days: [`${words(save).free} days`, 'sun'], year: ['The first year', 'star'], time: ['Time not spent smoking', 'clock'] }, title = (id: PartId) => of(id)?.name ?? names[id][0], icon = (id: PartId) => of(id)?.icon ?? names[id][1];
   return <>
     {cash ? <Rise i={1}>{cash.body ? <Fold id="home-money" head={<Row {...cash} />} more={<Bar part={cash.part} />}>{cash.body}</Fold> : <Cell><Go id="habits" onPress={onHabits}><Row {...cash} /></Go></Cell>}</Rise> : null}
-    {items.length ? <Rise i={2}><Cell style={{ paddingVertical: 4 }}><Sort width={width} onOrder={ids => put([...ids, ...free.filter(s => !ids.includes(s))])} onDragging={onDragging} items={items.map(({ id, x }, i) => ({ id, node: <>{i ? <View style={{ height: 1, marginHorizontal: 16, backgroundColor: C.line }} /> : null}{row(id, x!)}</> }))} /></Cell></Rise> : null}
+    {items.length ? <Rise i={2}><Cell style={{ paddingVertical: 4 }}><Sort width={width} onOrder={ids => put([...ids.filter(s => free.includes(s)), ...free.filter(s => !ids.includes(s))])} onDragging={onDragging} items={items.map(({ id, x }, i) => ({ id, node: <>{i ? <View style={{ height: 1, marginHorizontal: 16, backgroundColor: C.line }} /> : null}{row(id, x!)}</> }))} /></Cell></Rise> : null}
     <Rise i={3} style={{ alignItems: 'center' }}><Press id="edit" label="Edit the main page" onPress={() => setEdit(true)} style={{ height: 44, borderRadius: 22, paddingHorizontal: 22, justifyContent: 'center', backgroundColor: C.field }}><T size={15} color={C.quiet}>Edit</T></Press></Rise>
     <Sheet open={edit} onClose={() => setEdit(false)} title="Main page">
       <T size={15} color={C.soft}>Or hold a row on the main page and drag it.</T>
@@ -106,7 +107,7 @@ const More = memo(function More({ save, now, width, onHabits, onBadges, onArrang
 });
 /** A row that leads to another page. */
 const Go = ({ id, onPress, children }: { id: string; onPress: () => void; children: ReactNode }) => { const held = useContext(Held); return <Pressable testID={id} onPress={() => { if (!held.current) onPress(); }} accessibilityRole="button" style={{ paddingHorizontal: 16, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ flex: 1 }}>{children}</View><Icon name="right" size={20} width={2.2} color={C.faint} /></Pressable>; };
-export const Home = ({ save, now, width, height, top, bottom, onDay, onHabits, onSettings, onBadges, onArrange }: { onSettings: () => void; onBadges: () => void; onArrange: (ids: PartId[]) => void; save: Save; now: number; width: number; /** What is free between the top and the tabs. */ height: number; top: number; bottom: number; onDay: (d: string) => void; onHabits: () => void }) => {
+export const Home = ({ save, now, width, height, top, bottom, onDay, onHabits, onSettings, onBadges, onWaiting, onArrange }: { onWaiting: (r: Reward) => void; onSettings: () => void; onBadges: () => void; onArrange: (ids: PartId[]) => void; save: Save; now: number; width: number; /** What is free between the top and the tabs. */ height: number; top: number; bottom: number; onDay: (d: string) => void; onHabits: () => void }) => {
   const today = key(new Date(now)), on = !!save.days[today], ahead = save.since > now, screen = useScreen(), w = width - 40, low = height < 520, minute = Math.max(Math.floor(now / 6e4) * 6e4, Math.min(save.since, now)), [drag, setDrag] = useState(false);
   const pad = low ? 11 : 15, inner = w - pad * 2, free = words(save).free, four = ahead ? cells(save, now).map(c => ({ ...c, n: parts(now, save.since).find(p => p.unit === c.unit)?.n ?? 0 })) : cells(save, now);
   return (
@@ -117,7 +118,7 @@ export const Home = ({ save, now, width, height, top, bottom, onDay, onHabits, o
         <Clock save={save} now={now} size={low ? 16 : 20} />
         {ahead ? null : <><Week save={save} today={today} width={inner} onDay={onDay} /><Main free={free} on={on} width={inner} height={low ? 50 : 58} onPress={e => { tick(); if (!on) party({ x: screen.width / 2, y: spot(e, screen).y }, { n: 72, width: w, hard: 1 }); onDay(today); }} /></>}
       </Cell></Rise>
-      <More save={save} now={minute} width={w} onHabits={onHabits} onBadges={onBadges} onArrange={onArrange} onDragging={setDrag} />
+      <More save={save} now={minute} width={w} onHabits={onHabits} onBadges={onBadges} onWaiting={onWaiting} onArrange={onArrange} onDragging={setDrag} />
     </ScrollView>
   );
 };

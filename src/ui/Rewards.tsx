@@ -17,13 +17,13 @@ type Shown = { text: string; line: string; badge?: Badge; hard: Hard };
 /** What the pop-up shows for a reward. */
 export const shownFor = (save: Save, r: Reward, now: number): Shown => { const badge = badgeOf(save, r, now), at = nextAt(save, r); return { text: r.text, badge, hard: Math.max(2, badge?.hard ?? byDays(at)) as Hard, line: badge ? `For your badge: ${badge.name}` : `For ${at} ${at === 1 ? 'day' : 'days'} ${words(save).free.toLowerCase()}` }; };
 /** Shows the pop-up with its sound without anything being opened. */
-export const useTest = () => { const [x, setX] = useState<Shown>(), [open, setOpen] = useState(false); return [(s: Shown) => { setX(s); setOpen(true); }, x ? <Surprise {...x} share tap open={open} onClose={() => setOpen(false)} /> : null] as const; };
-/** Comes up by itself when it is time, one reward at a time. It counts as opened when she closes it. */
-export const Gift = ({ save, now, put, onBadge }: { save: Save; now: number; put: (s: Save) => void; /** The badge was shown with it. */ onBadge: (id: string) => void }) => {
-  const next = due(save, now)[0], [r, setR] = useState<{ id: string; badge?: string; x: Shown }>(), [open, setOpen] = useState(false);
-  useEffect(() => { if (!next) return; const id = setTimeout(() => { setR({ id: next.id, badge: next.badge, x: shownFor(save, next, now) }); setOpen(true); }, 900); return () => clearTimeout(id); }, [next?.id, next && nextAt(save, next)]); // after the confetti from the button
-  const close = () => { setOpen(false); if (r) { put(receive(save, r.id, now)); if (r.badge) onBadge(r.badge); } };
-  return r ? <Surprise {...r.x} share={!!save.beta} tap={!!save.beta} open={open} onClose={close} /> : null;
+export const useTest = () => { const [x, setX] = useState<Shown>(), [open, setOpen] = useState(false); return [(s: Shown) => { setX(s); setOpen(true); }, x ? <Surprise {...x} open={open} onClose={() => setOpen(false)} /> : null] as const; };
+/** The reward she opens. It counts as opened when she closes it. */
+export const Gift = ({ save, now, put, by, onBadge, onDone }: { /** The one she opens. */ by?: string; onDone: () => void; save: Save; now: number; put: (s: Save) => void; /** The badge was shown with it. */ onBadge: (id: string) => void }) => {
+  const next = due(save, now).find(x => x.id === by), [r, setR] = useState<{ id: string; badge?: string; x: Shown }>(), [open, setOpen] = useState(false);
+  useEffect(() => { if (next) { setR({ id: next.id, badge: next.badge, x: shownFor(save, next, now) }); setOpen(true); } }, [next?.id]);
+  const close = () => { setOpen(false); if (r) { put(receive(save, r.id, now)); if (r.badge) onBadge(r.badge); } onDone(); };
+  return r ? <Surprise {...r.x} open={open} onClose={close} /> : null;
 };
 export const Small = ({ id, text, label = text, onPress }: { id: string; text: string; label?: string; onPress: () => void }) => <Press id={id} label={label} onPress={onPress} style={{ height: 40, borderRadius: 20, paddingHorizontal: 15, justifyContent: 'center', backgroundColor: C.field }}><T size={14} color={C.quiet}>{text}</T></Press>;
 const IDEAS = ['Massage', 'Dinner out', 'Cinema', 'Flowers', 'Breakfast in bed'];
@@ -58,7 +58,7 @@ export const BadgeReward = ({ save, b, now, put, onDone }: { save: Save; b: Badg
     </> : <>
       <T size={17} w="heavy">{had ? `Opened: ${told(had.text)}. Give another?` : 'Reward for this badge'}</T>
       <Items all={all} onChange={setAll} />
-      {b.on ? <T size={14} color={C.soft} center>This badge is unlocked already, so the reward opens right away.</T> : null}
+      {b.on ? <T size={14} color={C.soft} center>This badge is unlocked already, so the reward is ready right away.</T> : null}
       <Button id="reward-save" text="Save reward" disabled={!next || text.length > LONGEST} onPress={() => { if (next) { put(add(save, next, now)); onDone(); } }} />
       <View style={{ alignItems: 'center' }}><Small id="reward-test" text="Test the pop-up" onPress={() => try_(next ?? withBadge(b.id, 'Massage')!)} /></View>
     </>}
