@@ -6,7 +6,7 @@ export type Save = {
   /** Earlier times without smoking, each ended by "I smoked". Their money still counts. */ past: [from: number, to: number][];
   /** Days marked in the calendar. A mark on today counts the whole day in at once; other marks change no numbers. */ days: Record<string, true>; /** The day whose mark "I smoked" took away, in case that is undone. */ unmarked?: string;
   /** What she used to smoke. A new price counts from that moment. Empty until she fills it in. */ habits: Habit[];
-  currency: string; /** Names in src/ui/theme.ts and src/ui/taste.ts; empty for the usual. */ look: string; font: string;
+  currency: string; /** Names in src/ui/theme.ts and src/ui/taste.ts; empty for the usual. */ look: string; font: string; /** Badges that were there last time, so only new ones are celebrated. */ seen?: string[];
 };
 export type Unit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'min' | 'sec';
 export type Part = { n: number; unit: Unit };
@@ -20,12 +20,12 @@ export const addDays = (k: string, n: number) => { const d = parse(k); d.setDate
 export const moment = (day: string, hour: number, minute: number) => { const d = parse(day); d.setHours(hour, minute, 0, 0); return d.getTime(); };
 
 /** The same day and time a number of months later. The 31st becomes the last day of a shorter month. */
-const addMonths = (t: number, n: number) => {
+export const addMonths = (t: number, n: number) => {
   const a = new Date(t), d = new Date(a.getFullYear(), a.getMonth() + n, 1, a.getHours(), a.getMinutes(), a.getSeconds(), a.getMilliseconds());
   d.setDate(Math.min(a.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
   return d.getTime();
 };
-const addWholeDays = (t: number, n: number) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); }; // also right when the clocks change
+export const addWholeDays = (t: number, n: number) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); }; // also right when the clocks change
 
 /** What to show in big letters, the largest part first. The first hour counts seconds, the first day minutes and the first week hours, so something always happens early on. */
 export const parts = (from: number, to: number): Part[] => {
@@ -45,7 +45,7 @@ export const word = ({ n, unit }: Part) => (unit === 'min' || unit === 'sec' || 
 export const inWords = (p: Part[]) => p.filter((x, i) => x.n || (p.length === 1 && !i)).map(x => `${x.n} ${word(x)}`).join(', ') || '0 min';
 
 export const start = (since: number): Save => ({ v: 2, since, past: [], days: {}, habits: [], currency: 'kr', look: '', font: '' });
-const midnight = (t: number, days = 0) => moment(addDays(key(new Date(t)), days), 0, 0);
+export const midnight = (t: number, days = 0) => moment(addDays(key(new Date(t)), days), 0, 0);
 /** Until when money and cigarettes count: now, or the end of today once today is marked. */
 export const until = (s: Save, now: number) => (s.since <= now && s.days[key(new Date(now))] ? midnight(now, 1) : now);
 /** From the first day on whole calendar days count, so a mark on today gives exactly one more and midnight catches up with it. */

@@ -7,7 +7,7 @@ import { T } from './parts';
 import { useTaste } from './taste';
 import { C } from './theme';
 
-export const TABS = [['home', 'clock', 'Counter'], ['stats', 'chart', 'Statistics'], ['calendar', 'calendar', 'Calendar'], ['settings', 'gear', 'Settings']] as const satisfies readonly (readonly [string, IconName, string])[];
+export const TABS = [['home', 'clock', 'Counter'], ['stats', 'chart', 'Statistics'], ['calendar', 'calendar', 'Calendar'], ['badges', 'medal', 'Badges']] as const satisfies readonly (readonly [string, IconName, string])[];
 export type Tab = (typeof TABS)[number][0];
 export const useTabsHigh = () => 62 + Math.max(4, useInset().bottom - 6);
 const One = ({ id, icon, name, on, onPress }: { id: Tab; icon: IconName; name: string; on: boolean; onPress: () => void }) => {
@@ -20,4 +20,4 @@ const One = ({ id, icon, name, on, onPress }: { id: Tab; icon: IconName; name: s
     </Pressable>
   );
 };
-export const Tabs = ({ tab, go }: { tab: Tab; go: (t: Tab) => void }) => <View accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: useTabsHigh(), flexDirection: 'row', backgroundColor: C.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, boxShadow: '0px -6px 24px rgba(24,32,48,0.07)', zIndex: 3 }}>{TABS.map(([id, icon, name]) => <One key={id} id={id} icon={icon} name={name} on={id === tab} onPress={() => go(id)} />)}</View>;
+export const Tabs = ({ tab, go }: { tab: Tab; go: (t: Tab) => void }) => <View accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: useTabsHigh(), flexDirection: 'row', backgroundColor: C.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0, borderColor: C.line, zIndex: 3 }}>{TABS.map(([id, icon, name]) => <One key={id} id={id} icon={icon} name={name} on={id === tab} onPress={() => go(id)} />)}</View>;

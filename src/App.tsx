@@ -2,8 +2,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { badges } from './engine/badges';
 import { key, mark, type Save } from './engine/time';
 import { useNow, useSave } from './store';
+import { Badges, Unlocked } from './ui/Badges';
 import { Calendar } from './ui/Calendar';
 import { keepAccent } from './ui/colour';
 import { Home } from './ui/Home';
@@ -24,21 +26,31 @@ export default function App() {
   return <SafeAreaProvider><StatusBar style="dark" /><Main /></SafeAreaProvider>;
 }
 function Main() {
-  const [save, put] = useSave(), [fonts, setFonts] = useState(false), [box, setBox] = useState({ w: 0, h: 0 }), [shown, setShown] = useState(false), [tab, setTab] = useState<Tab>('home'), [open, setOpen] = useState<string>();
-  const now = useNow(tab === 'home' ? 1000 : 60000), inset = useInset(), bar = useTabsHigh(), known = save !== undefined, taste = useMemo(() => lookFor(save?.font, save?.look), [save?.font, save?.look]), ready = fonts && known && box.w > 0;
+  const [save, put] = useSave(), [fonts, setFonts] = useState(false), [box, setBox] = useState({ w: 0, h: 0 }), [shown, setShown] = useState(false), [tab, setTab] = useState<Tab>('home'), [set, setSet] = useState(false), [open, setOpen] = useState<string>(), [fresh, setFresh] = useState<string[]>([]);
+  const now = useNow(tab === 'home' && !set ? 1000 : 60000), inset = useInset(), bar = useTabsHigh(), known = save !== undefined, taste = useMemo(() => lookFor(save?.font, save?.look), [save?.font, save?.look]), ready = fonts && known && box.w > 0;
   const latest = useRef(save), minute = Math.floor(now / 6e4) * 6e4, today = key(new Date(now)); latest.current = save;
   useEffect(() => { if (known) loadFont(taste.font).catch(() => {}).then(() => setFonts(true)); }, [known]); // only her font, so the page opens fast
   useEffect(() => { if (known) keepAccent(taste.accent); }, [known, taste]);
-  const onDay = useCallback((d: string) => { const s = latest.current; if (s) put(mark(s, d)); }, [put]), habits = useCallback(() => { setOpen('habits'); setTab('settings'); }, []);
-  const go = (t: Tab) => { setOpen(undefined); setTab(t); };
-  const page = (s: Save) => tab === 'stats' ? <Stats save={s} now={Math.max(minute, Math.min(s.since, now))} onHabits={habits} /> : tab === 'calendar' ? <Calendar save={s} today={today} width={box.w} onDay={onDay} /> : <Settings save={s} now={now} put={put} width={box.w} open={open} />;
+  const onDay = useCallback((d: string) => { const s = latest.current; if (s) put(mark(s, d)); }, [put]), habits = useCallback(() => { setOpen('habits'); setSet(true); }, []);
+  const go = (t: Tab) => { setOpen(undefined); setSet(false); setTab(t); }, whole = save ? Math.max(minute, Math.min(save.since, now)) : 0;
+  const got = useMemo(() => (save ? badges(save, whole).filter(b => b.on) : []), [save, whole]), ids = got.map(b => b.id).join();
+  // New badges are shown once. Those that are there the first time come without a word, and one that Undo took away can come again.
+  useEffect(() => {
+    const s = latest.current; if (!s || !shown) return;
+    const has = ids ? ids.split(',') : [], more = s.seen ? has.filter(i => !s.seen!.includes(i)) : [], keep = () => { const l = latest.current; if (l && l.seen?.join() !== ids) put({ ...l, seen: has }); };
+    setFresh(f => f.filter(i => has.includes(i)));
+    if (!more.length) { keep(); return; }
+    const id = setTimeout(() => { setFresh(more); keep(); }, 900); return () => clearTimeout(id); // after the confetti has gone up
+  }, [ids, shown, !!save]);
+  const page = (s: Save) => set ? <Settings save={s} now={now} put={put} width={box.w} open={open} onBack={() => { setOpen(undefined); setSet(false); }} /> : tab === 'stats' ? <Stats save={s} now={whole} onHabits={habits} /> : tab === 'calendar' ? <Calendar save={s} today={today} width={box.w} onDay={onDay} /> : <Badges save={s} now={whole} width={box.w} onHabits={habits} />;
   return (
     <Taste value={taste}><View style={{ flex: 1, backgroundColor: C.page, alignItems: 'center' }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 480, overflow: 'hidden' }} onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!typing()) setBox(b => (b.w === w && b.h === h ? b : { w, h })); }}>
         {!ready || !shown ? null : !save ? <Welcome now={now} onStart={put} /> : <>
-          {tab === 'home' ? <Home save={save} now={now} width={box.w} height={box.h - bar - inset.top} top={inset.top} bottom={bar} onDay={onDay} onHabits={habits} />
-            : <ScrollView key={tab} testID="page" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: bar + 22, paddingHorizontal: 20, gap: 12 }}>{page(save)}</ScrollView>}
+          {tab === 'home' && !set ? <Home save={save} now={now} width={box.w} height={box.h - bar - inset.top} top={inset.top} bottom={bar} onDay={onDay} onHabits={habits} onSettings={() => setSet(true)} />
+            : <ScrollView key={set ? 'settings' : tab} testID="page" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: bar + 22, paddingHorizontal: 20, gap: 12 }}>{page(save)}</ScrollView>}
           <Tabs tab={tab} go={go} />
+          {fresh.length && got.some(b => fresh.includes(b.id)) ? <Unlocked key={fresh.join()} fresh={got.filter(b => fresh.includes(b.id))} bottom={bar} onOpen={() => { setFresh([]); go('badges'); }} onGone={() => setFresh([])} /> : null}
         </>}
       </View>
       <Loading ready={ready} onGone={() => setShown(true)} />

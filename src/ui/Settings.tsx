@@ -23,10 +23,10 @@ const FontChoice = ({ font, on, onPick, width }: { font: Font; on: boolean; onPi
     </Press>
   );
 };
-export const Settings = ({ save, now, put, width, open }: { save: Save; now: number; put: (s: Save) => void; width: number; /** Opened from another page. */ open?: string }) => {
-  const d = new Date(save.since), h = habitNow(save), { accent } = useTaste(), [turn, setTurn] = useState(0), done = (s: Save) => { put(s); setTurn(turn + 1); }; // a new turn closes the cells again
+export const Settings = ({ save, now, put, width, open, onBack }: { save: Save; now: number; put: (s: Save) => void; width: number; /** Opened from another page. */ open?: string; onBack: () => void }) => {
+  const d = new Date(save.since), h = habitNow(save), { accent, tint } = useTaste(), [turn, setTurn] = useState(0), done = (s: Save) => { put(s); setTurn(turn + 1); }; // a new turn closes the cells again
   return <View key={turn} style={{ gap: 12 }}>
-    <Title>Settings</Title>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Press id="back" label="Back" onPress={onBack} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: tint }}><Icon name="left" size={22} width={2.5} color={accent} /></Press><Title>Settings</Title></View>
     <Rise><Fold id="set-quit" head={<Head icon="calendar" name="Quit date" value={`${shortDate(key(d))}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`} />}><QuitTime at={save.since} now={now} onSave={t => done(quitAt(save, t))} /></Fold></Rise>
     <Rise i={1}><Fold id="set-habits" start={open === 'habits' && !turn} head={<Head icon="nosmoke" name="What you smoked" value={h ? `${h.perDay} a day` : 'Add'} />}><Habits save={save} put={done} /></Fold></Rise>
     <Rise i={2}><Fold id="set-colour" head={<Head icon="drop" name="Color" value={accentOf(save.look).name} />}><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>{ACCENTS.map(a => <Press key={a.name} id={'colour-' + a.name} label={a.name} selected={a.color === accent} onPress={() => put({ ...save, look: a.name })} style={{ alignItems: 'center', gap: 4 }}><View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: a.color, alignItems: 'center', justifyContent: 'center' }}>{a.color === accent ? <Icon name="check" color="#fff" width={3} /> : null}</View><T size={13} color={C.soft}>{a.name}</T></Press>)}</View></Fold></Rise>

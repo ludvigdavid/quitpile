@@ -9,7 +9,7 @@ import { tick } from './feel';
 import { Icon, type IconName } from './icons';
 import { useStill } from './motion';
 import { shortDate } from './Month';
-import { Digits, T } from './parts';
+import { Digits, Press, T } from './parts';
 import { Head } from './Stats';
 import { useTaste } from './taste';
 import { C, mix, SHADOW } from './theme';
@@ -44,7 +44,7 @@ const Main = ({ on, width, height, onPress }: { on: boolean; width: number; heig
   return (
     <Pressable testID="today" onPress={onPress} onPressIn={() => to(0.96)} onPressOut={() => to(1)} accessibilityRole="button" accessibilityLabel={on ? 'Undo smoke-free day' : 'Smoke-free day'}>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', width, height, borderRadius: 22, borderWidth: 3, borderColor: accent, opacity: glow.interpolate({ inputRange: [0, 0.1, 1], outputRange: [0, 0.35, 0] }), transform: [{ scaleX: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.045] }) }, { scaleY: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] }) }] }} />
-      <Animated.View style={{ width, height, borderRadius: 22, backgroundColor: on ? tint : accent, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', boxShadow: on ? undefined : `0px 10px 24px ${accent}40`, transform: [{ scale: press }] }}>
+      <Animated.View style={{ width, height, borderRadius: 22, backgroundColor: on ? tint : accent, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', boxShadow: on ? undefined : `0px 8px 14px -6px ${accent}66`, transform: [{ scale: press }] }}>
         <Icon name={on ? 'undo' : 'check'} size={23} width={2.6} color={on ? accent : '#fff'} /><T exact size={19} w="heavy" color={on ? accent : '#fff'}>{on ? 'Undo' : 'Smoke-free day'}</T>
       </Animated.View>
     </Pressable>
@@ -62,18 +62,18 @@ const More = memo(function More({ save, now, onHabits }: { save: Save; now: numb
     <Rise i={7}><Fold id="home-health" head={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Bubble name="heart" /><View style={{ flex: 1 }}><T size={16} w="heavy">Health</T><T size={14} color={C.soft}>{done} of {steps.length} steps accomplished</T></View></View>} more={ahead.slice(0, 3).map(s => <Short key={s.name} {...s} />)}>{ahead.slice(3).map(s => <Short key={s.name} {...s} />)}<T size={14} color={C.soft}>Time passed towards what usually happens, not a measurement of you. Statistics has the sources.</T></Fold></Rise>
   </>;
 });
-export const Home = ({ save, now, width, height, top, bottom, onDay, onHabits }: { save: Save; now: number; width: number; /** What is free between the top and the tabs. */ height: number; top: number; bottom: number; onDay: (d: string) => void; onHabits: () => void }) => {
-  const { accent } = useTaste(), today = key(new Date(now)), on = !!save.days[today], ahead = save.since > now, [shot, setShot] = useState(0), w = width - 40, low = height < 520, minute = Math.max(Math.floor(now / 6e4) * 6e4, Math.min(save.since, now));
+export const Home = ({ save, now, width, height, top, bottom, onDay, onHabits, onSettings }: { onSettings: () => void; save: Save; now: number; width: number; /** What is free between the top and the tabs. */ height: number; top: number; bottom: number; onDay: (d: string) => void; onHabits: () => void }) => {
+  const { accent, tint } = useTaste(), today = key(new Date(now)), on = !!save.days[today], ahead = save.since > now, [shot, setShot] = useState(0), [at, setAt] = useState(0), w = width - 40, low = height < 520, minute = Math.max(Math.floor(now / 6e4) * 6e4, Math.min(save.since, now));
   const button = low ? 54 : 62, clockHigh = low ? 62 : 76, gap = low ? 10 : 12, cell = (w - GAP * 3) / 4, high = low ? 104 : 122;
   const four = ahead ? cells(save, now).map(c => ({ ...c, n: parts(now, save.since).find(p => p.unit === c.unit)?.n ?? 0 })) : cells(save, now);
   return (
     <ScrollView testID="page" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + (low ? 4 : 12), paddingBottom: bottom + 22, paddingHorizontal: 20, gap }}>
-      <View><T size={low ? 25 : 32} w="heavy" fixed>{ahead ? 'Soon smoke-free' : 'Smoke-free'}</T><T exact size={15} color={C.soft} style={{ marginTop: -2 }}>{ahead ? 'From' : 'Since'} {shortDate(key(new Date(save.since)))}</T></View>
+      <View style={{ paddingRight: 52 }}><T size={low ? 25 : 32} w="heavy" fixed>{ahead ? 'Soon smoke-free' : 'Smoke-free'}</T><T exact size={15} color={C.soft} style={{ marginTop: -2 }}>{ahead ? 'From' : 'Since'} {shortDate(key(new Date(save.since)))}</T><View style={{ position: 'absolute', right: -2, top: low ? 0 : 4 }}><Press id="settings" label="Settings" onPress={onSettings} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: tint }}><Icon name="gear" size={25} color={accent} /></Press></View></View>
       <View testID="time" accessibilityLabel={inWords(four)} style={{ flexDirection: 'row', gap: GAP }}>{four.map((c, i) => <Rise key={c.unit} i={i}><Count {...c} width={cell} height={high} /></Rise>)}</View>
       <Rise i={4}><Clock save={save} now={now} width={w} height={clockHigh} /></Rise>
-      {ahead ? null : <Rise i={5} style={{ zIndex: 2 }}><Main on={on} width={w} height={button} onPress={() => { tick(); if (!on) setShot(shot + 1); onDay(today); }} />
-        <Confetti shot={shot} x={w / 2} y={button / 2} width={w} colors={[accent, mix('#FFFFFF', accent, 0.55), mix('#FFFFFF', accent, 0.25), '#FFC83D', accent, '#FF8FA3']} /></Rise>}
+      {ahead ? null : <View onLayout={e => setAt(e.nativeEvent.layout.y)}><Rise i={5}><Main on={on} width={w} height={button} onPress={() => { tick(); if (!on) setShot(shot + 1); onDay(today); }} /></Rise></View>}
       <More save={save} now={minute} onHabits={onHabits} />
+      {ahead ? null : <Confetti shot={shot} x={20 + w / 2} y={at + button / 2} width={w} colors={[accent, mix('#FFFFFF', accent, 0.55), mix('#FFFFFF', accent, 0.25), '#FFC83D', accent, '#FF8FA3']} />}
     </ScrollView>
   );
 };

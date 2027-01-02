@@ -3,10 +3,12 @@
 Expo (SDK 58) app: the time without smoking as years, months, weeks and days, in white cells with one accent color. English texts. iPhone first; the web build is for previews.
 
 - Expo changes every SDK release: check the installed `.d.ts` files or docs.expo.dev before using an API. Add packages with `npx expo install`.
-- Four pages behind the buttons at the bottom (`src/App.tsx`, `src/ui/Tabs.tsx`): counter, statistics, calendar, settings. Look at every page at 320 x 454 in every font; on the counter the row of four boxes, the clock and the button must be in view there without scrolling.
+- Four pages behind the buttons at the bottom (`src/App.tsx`, `src/ui/Tabs.tsx`): counter, statistics, calendar, badges. Settings opens with the gear at the top of the counter. Look at every page at 320 x 454 in every font; on the counter the row of four boxes, the clock and the button must be in view there without scrolling.
 - White, soft shadows (`src/ui/theme.ts`), simple line icons (`src/ui/icons.tsx`), and one accent color for everything that counts or is accomplished. Cells with more to tell are a `Fold` (`src/ui/Cell.tsx`): the main figure shows, the rest opens with a tap.
 - The cells (`cells`) are whole calendar days: a mark on today adds today at once and midnight catches up, so they only go down when a mark is taken back. The clock under them starts over at midnight. Money follows the same rule (`until`). Health follows the real time. An unmarked day resets nothing; only "I smoked" starts again, and that can be undone.
 - Health (`src/engine/health.ts`): the percentages are time passed towards what a named source says about people in general, never a measurement. 100% is the later end of a source's range. Check the source before adding or rewording a step. Guesses in the statistics, such as minutes a cigarette, are stated where they show.
+- Badges (`src/engine/badges.ts`, drawn by `src/ui/Medal.tsx`) are worked out from the save each time, never stored, so Undo or another quit date can't leave a wrong one. `seen` in the save only keeps which have been celebrated.
+- No shadow may fall on a button: `SHADOW` reaches down only, and cells lie at least 12 px apart.
 - Fonts are in `src/ui/taste.ts`, with measures taken from the font files. Only the chosen font is loaded before the page opens.
 - `src/engine/` is pure logic without React. Tests: `npm test`.
 - Saved data has a version (`v`). Old saves must keep opening: extend `upgrade()` in `src/engine/time.ts`. The piggy bank version's save is kept under `quitpile-piggy`.
