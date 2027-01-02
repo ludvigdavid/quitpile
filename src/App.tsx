@@ -4,7 +4,6 @@ import { Platform, ScrollView, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { key, mark, type Save } from './engine/time';
 import { useNow, useSave } from './store';
-import { Backdrop } from './ui/Backdrop';
 import { Calendar } from './ui/Calendar';
 import { keepAccent } from './ui/colour';
 import { Home } from './ui/Home';
@@ -35,7 +34,6 @@ function Main() {
   const page = (s: Save) => tab === 'stats' ? <Stats save={s} now={Math.max(minute, Math.min(s.since, now))} onHabits={habits} /> : tab === 'calendar' ? <Calendar save={s} today={today} width={box.w} onDay={onDay} /> : <Settings save={s} now={now} put={put} width={box.w} open={open} />;
   return (
     <Taste value={taste}><View style={{ flex: 1, backgroundColor: C.page, alignItems: 'center' }}>
-      <Backdrop color={taste.accent} />
       <View style={{ flex: 1, width: '100%', maxWidth: 480, overflow: 'hidden' }} onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!typing()) setBox(b => (b.w === w && b.h === h ? b : { w, h })); }}>
         {!ready || !shown ? null : !save ? <Welcome now={now} onStart={put} /> : <>
           {tab === 'home' ? <Home save={save} now={now} width={box.w} height={box.h - bar - inset.top} top={inset.top} bottom={bar} onDay={onDay} onHabits={habits} />

@@ -14,14 +14,16 @@ import { Head } from './Stats';
 import { useTaste } from './taste';
 import { C, mix, SHADOW } from './theme';
 
-const useNativeDriver = Platform.OS !== 'web', ICONS: Record<string, IconName> = { year: 'star', month: 'moon', week: 'week', day: 'sun' }, GAP = 14;
+const useNativeDriver = Platform.OS !== 'web', ICONS: Record<string, IconName> = { year: 'star', month: 'moon', week: 'week', day: 'sun' }, GAP = 9;
+/** Years, months, weeks or days: one box in the row. */
 const Count = ({ n, unit, width, height }: { n: number; unit: string; width: number; height: number }) => {
-  const { font, accent } = useTaste(), still = useStill(), v = useRef(new Animated.Value(1)).current, old = useRef(n), size = Math.min((height * 0.42) / font.tall, (width - 40) / (Math.max(2, String(n).length) * font.wide));
+  const { font, accent } = useTaste(), still = useStill(), v = useRef(new Animated.Value(1)).current, old = useRef(n), side = width < 74 ? 9 : 12, tall = height * 0.31, size = Math.min(tall / font.tall, (width - side * 2 + 4) / (Math.max(2, String(n).length) * font.wide));
   useEffect(() => { if (old.current === n) return; old.current = n; if (still) return; v.setValue(1.09); Animated.spring(v, { toValue: 1, speed: 8, bounciness: 14, useNativeDriver }).start(); }, [n]);
   return (
-    <Animated.View testID={'cell-' + unit} accessible accessibilityLabel={`${n} ${n === 1 ? unit : unit + 's'}`} style={{ width, height, borderRadius: 26, backgroundColor: C.card, boxShadow: SHADOW, transform: [{ scale: v }], padding: height > 120 ? 18 : 12, justifyContent: 'space-between' }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><T exact size={Math.min(17, height * 0.15)} color={C.soft}>{n === 1 ? unit[0].toUpperCase() + unit.slice(1) : unit[0].toUpperCase() + unit.slice(1) + 's'}</T><Icon name={ICONS[unit]} size={Math.min(24, height * 0.2)} color={n ? accent : C.faint} /></View>
-      <View style={{ height: size * font.tall, alignItems: 'flex-start' }}><View style={{ position: 'absolute', top: size * (font.tall - font.base), left: -size * 0.03 }}><Digits text={String(n)} size={size} color={n ? accent : C.faint} /></View></View>
+    <Animated.View testID={'cell-' + unit} accessible accessibilityLabel={`${n} ${n === 1 ? unit : unit + 's'}`} style={{ width, height, borderRadius: 22, backgroundColor: C.card, boxShadow: SHADOW, transform: [{ scale: v }], paddingHorizontal: side, paddingVertical: height * 0.11, justifyContent: 'space-between' }}>
+      <Icon name={ICONS[unit]} size={height * 0.18} color={n ? accent : C.faint} />
+      <View style={{ height: size * font.tall }}><View style={{ position: 'absolute', top: size * (font.tall - font.base), left: -size * 0.03 }}><Digits text={String(n)} size={size} color={n ? accent : C.faint} /></View></View>
+      <T exact size={Math.min(14, (width - side * 2) / 3.8)} color={C.soft}>{unit[0].toUpperCase() + unit.slice(1) + (n === 1 ? '' : 's')}</T>
     </Animated.View>
   );
 };
@@ -62,12 +64,12 @@ const More = memo(function More({ save, now, onHabits }: { save: Save; now: numb
 });
 export const Home = ({ save, now, width, height, top, bottom, onDay, onHabits }: { save: Save; now: number; width: number; /** What is free between the top and the tabs. */ height: number; top: number; bottom: number; onDay: (d: string) => void; onHabits: () => void }) => {
   const { accent } = useTaste(), today = key(new Date(now)), on = !!save.days[today], ahead = save.since > now, [shot, setShot] = useState(0), w = width - 40, low = height < 520, minute = Math.max(Math.floor(now / 6e4) * 6e4, Math.min(save.since, now));
-  const button = low ? 54 : 62, clockHigh = low ? 62 : 76, gap = low ? 10 : 12, cell = (w - gap) / 2, high = Math.max(78, Math.min(124, (height - (low ? 130 : 300) - clockHigh - button) / 2));
+  const button = low ? 54 : 62, clockHigh = low ? 62 : 76, gap = low ? 10 : 12, cell = (w - GAP * 3) / 4, high = low ? 104 : 122;
   const four = ahead ? cells(save, now).map(c => ({ ...c, n: parts(now, save.since).find(p => p.unit === c.unit)?.n ?? 0 })) : cells(save, now);
   return (
     <ScrollView testID="page" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + (low ? 4 : 12), paddingBottom: bottom + 22, paddingHorizontal: 20, gap }}>
       <View><T size={low ? 25 : 32} w="heavy" fixed>{ahead ? 'Soon smoke-free' : 'Smoke-free'}</T><T exact size={15} color={C.soft} style={{ marginTop: -2 }}>{ahead ? 'From' : 'Since'} {shortDate(key(new Date(save.since)))}</T></View>
-      <View testID="time" accessibilityLabel={inWords(four)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{four.map((c, i) => <Rise key={c.unit} i={i}><Count {...c} width={cell} height={high} /></Rise>)}</View>
+      <View testID="time" accessibilityLabel={inWords(four)} style={{ flexDirection: 'row', gap: GAP }}>{four.map((c, i) => <Rise key={c.unit} i={i}><Count {...c} width={cell} height={high} /></Rise>)}</View>
       <Rise i={4}><Clock save={save} now={now} width={w} height={clockHigh} /></Rise>
       {ahead ? null : <Rise i={5} style={{ zIndex: 2 }}><Main on={on} width={w} height={button} onPress={() => { tick(); if (!on) setShot(shot + 1); onDay(today); }} />
         <Confetti shot={shot} x={w / 2} y={button / 2} width={w} colors={[accent, mix('#FFFFFF', accent, 0.55), mix('#FFFFFF', accent, 0.25), '#FFC83D', accent, '#FF8FA3']} /></Rise>}

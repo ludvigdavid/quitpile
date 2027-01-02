@@ -19,10 +19,3 @@ export type IconName = keyof typeof PATHS;
 export const Icon = ({ name, color, size = 24, width = 1.9 }: { name: IconName; color: string; size?: number; width?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none"><Path d={PATHS[name]} stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" /></Svg>
 );
-/** The background: one square that repeats. x, y, turn, size. */
-export const TILE = 320;
-export const SCATTER: [IconName, number, number, number, number][] = [
-  ['lungs', 18, 20, -12, 40], ['leaf', 92, 8, 14, 30], ['coin', 150, 34, -8, 30], ['heart', 212, 12, 12, 34], ['clock', 276, 30, -10, 30], ['cup', 64, 76, 10, 32], ['sparkle', 124, 92, 0, 24], ['nosmoke', 178, 84, -10, 40], ['moon', 246, 78, 16, 28], ['sun', 14, 118, 8, 32],
-  ['flower', 84, 142, -14, 34], ['wind', 142, 140, 8, 34], ['calendar', 212, 138, 10, 30], ['drop', 276, 124, -12, 28], ['smile', 36, 186, 10, 32], ['star', 108, 204, -10, 30], ['lungs', 164, 196, 12, 38], ['shield', 238, 192, -8, 32], ['leaf', 290, 190, 24, 24],
-  ['trophy', 14, 252, -8, 32], ['pulse', 72, 256, 8, 32], ['heart', 128, 264, -14, 28], ['sun', 190, 258, 0, 32], ['coin', 246, 256, 12, 28], ['flame', 286, 272, -10, 30],
-];
