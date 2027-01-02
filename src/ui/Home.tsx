@@ -4,7 +4,7 @@ import { badges } from '../engine/badges';
 import { home, type PartId } from '../engine/home';
 import { addDays, cells, clock, firstDay, inWords, key, parse, parts, type Save } from '../engine/time';
 import { left, percent, progress, stepsFor } from '../engine/health';
-import { countdown, daysTo, nextAt, opened, waiting } from '../engine/rewards';
+import { badgeOf, countdown, inTurn, nextAt, opened, partOf } from '../engine/rewards';
 import { words } from '../engine/words';
 import { stats } from '../engine/stats';
 import { Bar, Bubble, Cell, Fold, Line, Rise } from './Cell';
@@ -73,8 +73,8 @@ const look = (save: Save, now: number) => {
   return (id: PartId): { icon: IconName; name: string; note: string; value: string; part: number; body?: ReactNode } | null => {
     if (id === 'health') return { icon: 'heart', name: 'Health', note: ahead[0] ? `${ahead[0].name} ${percent(ahead[0].part)}` : 'All accomplished', value: `${steps.length - ahead.length} of ${steps.length}`, part: 0, body: <>{ahead.map(s => <Short key={s.name} {...s} />)}<T size={14} color={C.soft}>Time passed towards what usually happens, not a measurement of you. Statistics has the sources.</T></> };
     if (id === 'reward') {
-      const [first, ...later] = waiting(save), had = opened(save), part = first ? Math.min(0.999, 1 - daysTo(save, first, now) / first.days) : 1, title = first ? countdown(save, first, now) : 'Rewards'; if (!first && !had.length) return null;
-      return { icon: 'gift', name: title, note: first ? (title === 'Reward today' ? 'It opens when you mark today' : 'A surprise is waiting') : `${had.length} opened`, value: '', part, body: <>{first ? <View style={{ gap: 5 }}><Bar part={Math.max(0, part)} /><T size={13} color={C.soft}>Opens after {nextAt(save, first)} {words(save).free.toLowerCase()} {nextAt(save, first) === 1 ? 'day' : 'days'}</T></View> : null}{later.map(r => <Line key={r.id} name="Another one" value={countdown(save, r, now).replace('Reward ', '')} />)}{had.map(r => <Line key={r.at + r.day + r.text} name={`${r.at}\u00a0${r.at === 1 ? 'day' : 'days'}`} value={r.text} />)}</> };
+      const [first, ...later] = inTurn(save, now), had = opened(save, now), part = first ? partOf(save, first, now) : 1, title = first ? countdown(save, first, now) : 'Rewards'; if (!first && !had.length) return null;
+      return { icon: 'gift', name: title, note: first ? (title === 'Reward today' && !save.days[key(new Date(now))] ? 'It opens when you mark today' : 'A surprise is waiting') : `${had.length} opened`, value: '', part, body: <>{first ? <View style={{ gap: 5 }}><Bar part={part} /><T size={13} color={C.soft}>{first.badge ? `Opens with the badge ${badgeOf(save, first, now)?.name ?? ''}` : `Opens after ${nextAt(save, first)} ${words(save).free.toLowerCase()} ${nextAt(save, first) === 1 ? 'day' : 'days'}`}</T></View> : null}{later.map(r => <Line key={r.id} name="Another one" value={countdown(save, r, now).replace('Reward ', '')} />)}{had.map(r => <Line key={r.at + r.day + r.text} name={r.name} value={r.text} />)}</> };
     }
     if (id === 'badge') return next ? { icon: 'medal', name: 'Next badge', note: next.left, value: next.name, part: next.part } : null;
     const s = all.find(x => x.id === (id === 'units' ? (save.quit === 'vape' ? 'vapes' : 'cigarettes') : id)); if (!s) return id === 'money' ? { icon: 'coin', name: 'Money saved', note: `Tap to ${words(save).add.toLowerCase()}`, value: '', part: 0 } : null;

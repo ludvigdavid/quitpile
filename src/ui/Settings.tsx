@@ -29,7 +29,7 @@ const FontChoice = ({ font, on, onPick, width }: { font: Font; on: boolean; onPi
     </Press>
   );
 };
-export const Settings = ({ save, now, put, width, open, onBack, beta }: { save: Save; now: number; put: (s: Save) => void; beta: BetaDoors; width: number; /** Opened from another page. */ open?: string; onBack: () => void }) => {
+export const Settings = ({ save, now, put, width, open, onBack, beta, onBadges }: { save: Save; now: number; put: (s: Save) => void; beta: BetaDoors; onBadges: () => void; width: number; /** Opened from another page. */ open?: string; onBack: () => void }) => {
   const w = words(save), d = new Date(save.since), h = habitNow(save), { accent, tint } = useTaste(), [turn, setTurn] = useState(0), done = (s: Save) => { put(s); setTurn(turn + 1); }; // a new turn closes the cells again
   return <View key={turn} style={{ gap: 12 }}>
     <Title before={<Press id="back" label="Back" onPress={onBack} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: tint }}><Icon name="left" size={22} width={2.5} color={accent} /></Press>}>Settings</Title>
@@ -45,6 +45,6 @@ export const Settings = ({ save, now, put, width, open, onBack, beta }: { save: 
       {canUndo(save, now) ? <Button id="undo" text="Take it back" onPress={() => done(undo(save))} /> : <Button id="again" text="Start again from now" onPress={() => done(again(save, Date.now()))} />}
     </Fold></Rise>}
     <Rise i={7}><Fold id="set-about" head={<Head icon="info" name="About" value={version} />}><T size={16} color={C.soft}>Everything is stored on this phone only. The health steps come from {save.quit === 'vape' ? 'the US National Cancer Institute and published studies on vaping' : 'the World Health Organization, the CDC, the NHS and published studies'}. They are about people in general and can't replace a doctor.</T></Fold></Rise>
-    <Rise i={8}><Fold id="set-beta" head={<Head icon="sparkle" name="Beta test" value={save.beta ? 'On' : 'Off'} />}><Beta save={save} now={now} put={put} doors={beta} /></Fold></Rise>
+    <Rise i={8}><Fold id="set-beta" head={<Head icon="sparkle" name="Beta test" value={save.beta ? 'On' : 'Off'} />}><Beta save={save} now={now} put={put} doors={beta} onBadges={onBadges} /></Fold></Rise>
   </View>;
 };
