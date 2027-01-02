@@ -95,3 +95,12 @@ test('the parts on the counter: her order, hidden ones, and those that need an a
   s = H.arrange(S.setHabit(s, { perDay: 10, packPrice: 50, perPack: 20 }, 0), ['time', 'health', 'units']); assert.deepEqual(H.home(s).shown, ['time', 'health', 'units']); const v = { ...s, quit: 'vape' }; assert.deepEqual(H.home(v).shown, ['health', 'units']); assert.deepEqual(H.home({ ...H.arrange(v, ['units', 'health']), quit: undefined }).shown, ['units', 'health', 'time']);
   assert.deepEqual(H.home({ ...s, home: ['x', 'row', 'row'] }).shown, ['row']); assert.deepEqual(H.home(S.upgrade(JSON.parse(JSON.stringify(H.arrange(s, []))))).shown, []);
 });
+test('rewards: hidden until the days are there, and sent in a message', async () => {
+  const R = await import('../src/engine/rewards.ts'), H = await import('../src/engine/home.ts'), now = t(2026, 12, 20, 15), q = S.start(t(2026, 12, 1, 9)), m = R.reward(20, '  en  härlig massage 💆 & bad | 100% ');
+  assert.equal(m.text, 'en härlig massage 💆 & bad | 100%'); const text = R.message(m); assert.ok(!/massage/.test(text)); assert.deepEqual(R.fromMessage(text), [m]); assert.deepEqual(R.fromMessage(text.replaceAll('\n', '') + text), [m, m]);
+  assert.deepEqual(R.fromMessage(text.replace(/qp1(.)/, (_, c) => 'qp1' + (c === 'a' ? 'b' : 'a'))), []); assert.deepEqual(R.fromMessage('hello qp1abc.'), []); assert.equal(R.reward(5, '  '), null);
+  for (let i = 1; i < 400; i++) { const r = R.reward(i, 'x'.repeat(i % 120 + 1) + 'åäö€'[i % 4]); assert.deepEqual(R.fromMessage(R.toCode(r)), [r]); }
+  let s = R.add(q, m); assert.equal(R.add(s, m), s); assert.equal(R.countdown(s, m, now), 'Reward today'); assert.deepEqual(R.due(s, now), []); assert.equal(R.countdown(s, m, t(2026, 12, 10, 15)), 'Reward in 11 days'); assert.equal(R.countdown(S.mark(s, '2026-12-19'), m, t(2026, 12, 19, 15)), 'Reward tomorrow'); assert.equal(R.countdown(s, m, t(2026, 11, 29, 15)), 'Reward in 22 days');
+  const on = S.mark(s, '2026-12-20'); assert.deepEqual(R.due(on, now), [m]); assert.deepEqual(R.due(s, t(2026, 12, 21, 0, 1)), [m]); const got = R.receive(on, m.id, now); assert.deepEqual(R.due(got, now), []); assert.equal(R.opened(S.again(got, now))[0].got, '2026-12-20'); assert.deepEqual(R.due(S.again(on, now), now), []);
+  assert.deepEqual(H.home(s).shown, ['money', 'reward', 'health', 'badge', 'row']); assert.deepEqual(H.home(R.add({ ...q, home: ['row'] }, m)).shown, ['reward', 'row']); assert.deepEqual(H.home(R.remove(s, m.id)).shown, ['money', 'health', 'badge', 'row']);
+});

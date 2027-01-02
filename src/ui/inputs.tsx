@@ -21,6 +21,11 @@ export const Stepper = ({ value, onChange, min = 1, max = 99, id }: { value: num
     </View>
   );
 };
+/** One line of words. */
+export const TextLine = ({ text, onText, hint, label, id, max }: { text: string; onText: (t: string) => void; hint: string; label: string; id?: string; max?: number }) => {
+  const { font, dark } = useTaste();
+  return <TextInput testID={id} value={text} onChangeText={onText} maxLength={max} placeholder={hint} placeholderTextColor={C.soft} keyboardAppearance={dark ? 'dark' : 'light'} accessibilityLabel={label} style={[{ height: 52, borderRadius: 16, paddingHorizontal: 16, fontSize: 17 * font.scale, fontFamily: font.bold, color: C.ink, backgroundColor: C.field, width: '100%' }, noOutline]} />;
+};
 export const AmountInput = ({ text, onText, currency, id, auto }: { text: string; onText: (t: string) => void; currency: string; id?: string; auto?: boolean }) => {
   const { font, dark } = useTaste();
   return (

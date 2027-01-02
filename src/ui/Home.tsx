@@ -4,6 +4,7 @@ import { badges } from '../engine/badges';
 import { home, type PartId } from '../engine/home';
 import { addDays, cells, clock, firstDay, inWords, key, parse, parts, type Save } from '../engine/time';
 import { left, percent, progress, stepsFor } from '../engine/health';
+import { countdown, daysTo, opened, waiting } from '../engine/rewards';
 import { words } from '../engine/words';
 import { stats } from '../engine/stats';
 import { Bar, Bubble, Cell, Fold, Line, Rise } from './Cell';
@@ -71,6 +72,10 @@ const look = (save: Save, now: number) => {
   const all = stats(save, now), ms = now - save.since, steps = stepsFor(save).map(s => ({ name: s.name, part: progress(s, ms), note: left(s, ms) })), ahead = steps.filter(s => s.part < 1), next = badges(save, now).find(b => b.kind === 'time' && !b.on);
   return (id: PartId): { icon: IconName; name: string; note: string; value: string; part: number; body?: ReactNode } | null => {
     if (id === 'health') return { icon: 'heart', name: 'Health', note: ahead[0] ? `${ahead[0].name} ${percent(ahead[0].part)}` : 'All accomplished', value: `${steps.length - ahead.length} of ${steps.length}`, part: 0, body: <>{ahead.map(s => <Short key={s.name} {...s} />)}<T size={14} color={C.soft}>Time passed towards what usually happens, not a measurement of you. Statistics has the sources.</T></> };
+    if (id === 'reward') {
+      const [first, ...later] = waiting(save), had = opened(save), part = first ? Math.min(0.999, 1 - daysTo(save, first, now) / first.days) : 1, title = first ? countdown(save, first, now) : 'Rewards'; if (!first && !had.length) return null;
+      return { icon: 'gift', name: title, note: first ? (title === 'Reward today' ? 'It opens when you mark today' : 'A surprise is waiting') : `${had.length} opened`, value: '', part, body: <>{first ? <View style={{ gap: 5 }}><Bar part={Math.max(0, part)} /><T size={13} color={C.soft}>Opens after {first.days} {words(save).free.toLowerCase()} {first.days === 1 ? 'day' : 'days'}</T></View> : null}{later.map(r => <Line key={r.id} name="Another one" value={countdown(save, r, now).replace('Reward ', '')} />)}{had.map(r => <Line key={r.id} name={`${r.days}\u00a0${r.days === 1 ? 'day' : 'days'}`} value={r.text} />)}</> };
+    }
     if (id === 'badge') return next ? { icon: 'medal', name: 'Next badge', note: next.left, value: next.name, part: next.part } : null;
     const s = all.find(x => x.id === (id === 'units' ? (save.quit === 'vape' ? 'vapes' : 'cigarettes') : id)); if (!s) return id === 'money' ? { icon: 'coin', name: 'Money saved', note: `Tap to ${words(save).add.toLowerCase()}`, value: '', part: 0 } : null;
     return { icon: s.icon, name: id === 'row' ? 'Days in a row' : s.name, note: s.goal, value: s.value, part: s.part, body: <>{id === 'money' ? null : <View style={{ gap: 5 }}><Bar part={s.part} /><T size={13} color={C.soft}>{percent(s.part)}</T></View>}{s.lines.map(([a, b]) => <Line key={a} name={a} value={b} />)}</> };
@@ -82,7 +87,7 @@ const More = memo(function More({ save, now, width, onHabits, onBadges, onArrang
   const row = (id: PartId, x: NonNullable<ReturnType<typeof of>>) => x.body ? <Fold flat id={'home-' + id} head={<Row {...x} />}>{x.body}</Fold> : <Go id={'home-' + id} onPress={onBadges}><Row {...x} /></Go>;
   const swap = (i: number, k: number) => { const a = [...free]; [a[i], a[k]] = [a[k], a[i]]; put(a); }, small = (icon: IconName, label: string, off: boolean, onPress: () => void) => <Press id={label.toLowerCase().replaceAll(' ', '-')} label={label} disabled={off} onPress={onPress} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: off ? C.field : tint }}><Icon name={icon} size={18} width={2.4} color={off ? C.faint : accent} /></Press>;
   // Before the quit date there is nothing to show for most of them, but they can be arranged already
-  const names: Record<PartId, [string, IconName]> = { money: ['Money saved', 'coin'], health: ['Health', 'heart'], badge: ['Next badge', 'medal'], row: ['Days in a row', 'flame'], units: [save.quit === 'vape' ? 'Vapes not used' : 'Cigarettes not smoked', words(save).icon], days: [`${words(save).free} days`, 'sun'], year: ['The first year', 'star'], time: ['Time not spent smoking', 'clock'] }, title = (id: PartId) => of(id)?.name ?? names[id][0], icon = (id: PartId) => of(id)?.icon ?? names[id][1];
+  const names: Record<PartId, [string, IconName]> = { money: ['Money saved', 'coin'], reward: ['Reward', 'gift'], health: ['Health', 'heart'], badge: ['Next badge', 'medal'], row: ['Days in a row', 'flame'], units: [save.quit === 'vape' ? 'Vapes not used' : 'Cigarettes not smoked', words(save).icon], days: [`${words(save).free} days`, 'sun'], year: ['The first year', 'star'], time: ['Time not spent smoking', 'clock'] }, title = (id: PartId) => of(id)?.name ?? names[id][0], icon = (id: PartId) => of(id)?.icon ?? names[id][1];
   return <>
     {cash ? <Rise i={1}>{cash.body ? <Fold id="home-money" head={<Row {...cash} />} more={<Bar part={cash.part} />}>{cash.body}</Fold> : <Cell><Go id="habits" onPress={onHabits}><Row {...cash} /></Go></Cell>}</Rise> : null}
     {items.length ? <Rise i={2}><Cell style={{ paddingVertical: 4 }}><Sort width={width} onOrder={ids => put([...ids, ...free.filter(s => !ids.includes(s))])} onDragging={onDragging} items={items.map(({ id, x }, i) => ({ id, node: <>{i ? <View style={{ height: 1, marginHorizontal: 16, backgroundColor: C.line }} /> : null}{row(id, x!)}</> }))} /></Cell></Rise> : null}

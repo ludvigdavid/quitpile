@@ -1,4 +1,5 @@
 // The time without smoking, and what is saved. No React here.
+import type { Reward } from './rewards.ts';
 export type Habit = { /** From when it counts, in ms. */ from: number; perDay: number; packPrice: number; perPack: number; /** Set when it is a vape. Then perDay is the part of one that goes in a day, and perPack is 1. */ vape?: Vape };
 export type Vape = 'disposable' | 'pod' | 'bottle';
 export type Save = {
@@ -8,7 +9,7 @@ export type Save = {
   /** Days marked in the calendar. A mark on today counts the whole day in at once; other marks change no numbers. */ days: Record<string, true>; /** The day whose mark "I smoked" took away, in case that is undone. */ unmarked?: string;
   /** What she used to smoke. A new price counts from that moment. Empty until she fills it in. */ habits: Habit[];
   /** Empty for cigarettes. */ quit?: 'vape';
-  currency: string; /** Names in src/ui/theme.ts and src/ui/taste.ts; empty for the usual. */ look: string; font: string; /** Empty follows the phone. */ theme?: 'light' | 'dark'; /** No sound with the confetti. */ quiet?: true; /** Badges that were there last time, so only new ones are celebrated. */ seen?: string[]; /** The parts under the large cell on the counter that she wants to see, in her order (home.ts). */ home?: string[];
+  currency: string; /** Names in src/ui/theme.ts and src/ui/taste.ts; empty for the usual. */ look: string; font: string; /** Empty follows the phone. */ theme?: 'light' | 'dark'; /** No sound with the confetti. */ quiet?: true; /** Badges that were there last time, so only new ones are celebrated. */ seen?: string[]; /** The parts under the large cell on the counter that she wants to see, in her order (home.ts). */ home?: string[]; /** Written by someone for her, hidden until the days are there (rewards.ts). */ rewards?: Reward[];
 };
 export type Unit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'min' | 'sec';
 export type Part = { n: number; unit: Unit };

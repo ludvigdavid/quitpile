@@ -4,6 +4,7 @@ import { Platform, ScrollView, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { badges } from './engine/badges';
 import { arrange, type PartId } from './engine/home';
+import { due } from './engine/rewards';
 import { key, mark, type Save } from './engine/time';
 import { useNow, useSave } from './store';
 import { Badges, Unlocked } from './ui/Badges';
@@ -13,6 +14,7 @@ import { keepLook } from './ui/colour';
 import { Home } from './ui/Home';
 import { useInset } from './ui/inset';
 import { Loading } from './ui/Loading';
+import { Gift } from './ui/Rewards';
 import { hush } from './ui/sound';
 import { Settings } from './ui/Settings';
 import { Stats } from './ui/Stats';
@@ -54,7 +56,8 @@ function Main() {
           {tab === 'home' && !set ? <Home save={save} now={now} width={box.w} height={box.h - bar - inset.top} top={inset.top} bottom={bar} onDay={onDay} onHabits={habits} onSettings={() => setSet(true)} onBadges={badgesPage} onArrange={order} />
             : <ScrollView key={set ? 'settings' : tab} testID="page" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: bar + 22, paddingHorizontal: 20, gap: 12 }}>{page(save)}</ScrollView>}
           <Tabs tab={tab} go={go} />
-          {fresh.length && got.some(b => fresh.includes(b.id)) ? <Unlocked key={fresh.join()} fresh={got.filter(b => fresh.includes(b.id))} bottom={bar} onOpen={() => { setFresh([]); go('badges'); }} onGone={() => setFresh([])} /> : null}
+          <Gift save={save} now={whole} put={put} />
+          {fresh.length && !due(save, whole).length && got.some(b => fresh.includes(b.id)) ? <Unlocked key={fresh.join()} fresh={got.filter(b => fresh.includes(b.id))} bottom={bar} onOpen={() => { setFresh([]); go('badges'); }} onGone={() => setFresh([])} /> : null}
         </>}
       </View>
       <ConfettiLayer />
