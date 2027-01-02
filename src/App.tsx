@@ -13,6 +13,7 @@ import { keepLook } from './ui/colour';
 import { Home } from './ui/Home';
 import { useInset } from './ui/inset';
 import { Loading } from './ui/Loading';
+import { hush } from './ui/sound';
 import { Settings } from './ui/Settings';
 import { Stats } from './ui/Stats';
 import { Tabs, useTabsHigh, type Tab } from './ui/Tabs';
@@ -33,6 +34,7 @@ function Main() {
   const latest = useRef(save), minute = Math.floor(now / 6e4) * 6e4, today = key(new Date(now)); latest.current = save;
   useEffect(() => { if (known) loadFont(taste.font).catch(() => {}).then(() => setFonts(true)); }, [known]); // only her font, so the page opens fast
   useEffect(() => { if (known) keepLook(taste.fill, C.page, dark, save?.theme); }, [known, taste, save?.theme]);
+  useEffect(() => { if (shown) hush(!!save?.quiet); }, [shown, save?.quiet]);
   const onDay = useCallback((d: string) => { const s = latest.current; if (s) put(mark(s, d)); }, [put]), badgesPage = useCallback(() => setTab('badges'), []), order = useCallback((ids: PartId[]) => { const s = latest.current; if (s) put(arrange(s, ids)); }, [put]), habits = useCallback(() => { setOpen('habits'); setSet(true); }, []);
   const go = (t: Tab) => { setOpen(undefined); setSet(false); setTab(t); }, whole = save ? Math.max(minute, Math.min(save.since, now)) : 0;
   const got = useMemo(() => (save ? badges(save, whole).filter(b => b.on) : []), [save, whole]), ids = got.map(b => b.id).join();

@@ -1,12 +1,14 @@
 import { useWindowDimensions } from 'react-native';
 import { pieces } from './confetti';
 import { MOST, type Throw } from './party';
+import { pop } from './sound';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 let box: HTMLDivElement | undefined, alive = 0;
 /** Throws confetti from a place on the screen, above everything. The browser animates it by itself (transform and opacity), so it stays smooth on a phone. */
 export const party: Throw = ({ x, y }, { n = 64, width = 120, wait = 0 } = {}) => {
   if (wait) { setTimeout(() => party({ x, y }, { n, width }), wait); return; }
+  pop(); // also when she wants less motion
   if (calm.matches || alive + n > MOST) return;
   if (!box) { box = document.createElement('div'); box.setAttribute('aria-hidden', 'true'); box.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:10000'; document.body.append(box); }
   alive += n; const all = document.createDocumentFragment(), go: (() => void)[] = [];

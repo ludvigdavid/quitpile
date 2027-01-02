@@ -3,11 +3,12 @@ import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-n
 import { pieces, type Piece } from './confetti';
 import { useStill } from './motion';
 import { MOST, type Throw } from './party';
+import { pop } from './sound';
 
 type Shot = { id: number; x: number; y: number; all: Piece[] };
 const layers = new Set<(s: Shot) => void>(); let last = 0;
 /** Throws confetti from a place on the screen, in the layer that lies on top. */
-export const party: Throw = ({ x, y }, { n = 64, width = 120, wait = 0 } = {}) => { setTimeout(() => [...layers].at(-1)?.({ id: ++last, x, y, all: pieces(n, width) }), wait); };
+export const party: Throw = ({ x, y }, { n = 64, width = 120, wait = 0 } = {}) => { const go = () => { pop(); [...layers].at(-1)?.({ id: ++last, x, y, all: pieces(n, width) }); }; if (wait) setTimeout(go, wait); else go(); };
 const One = ({ p }: { p: Piece }) => {
   const v = useRef(new Animated.Value(0)).current, at = p.path.map((_, i) => i / (p.path.length - 1)), go = (f: (k: Piece['path'][0]) => number) => v.interpolate({ inputRange: at, outputRange: p.path.map(f) });
   useEffect(() => { Animated.timing(v, { toValue: 1, duration: p.time * 1000, easing: Easing.linear, useNativeDriver: true }).start(); }, [v]);
