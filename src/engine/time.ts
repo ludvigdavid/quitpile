@@ -10,7 +10,7 @@ export type Save = {
   /** What she used to smoke. A new price counts from that moment. Empty until she fills it in. */ habits: Habit[];
   /** Empty for cigarettes. */ quit?: 'vape';
   /** A copy for trying out what is new. Kept apart, so the real save stays as it was (store.ts). */ beta?: true;
-  currency: string; /** Names in src/ui/theme.ts and src/ui/taste.ts; empty for the usual. */ look: string; font: string; /** Empty follows the phone. */ theme?: 'light' | 'dark'; /** No sound with the confetti. */ quiet?: true; /** Badges that were there last time, so only new ones are celebrated. */ seen?: string[]; /** The parts under the large cell on the counter that she wants to see, in her order (home.ts). */ home?: string[]; /** Written by someone for her, hidden until the days are there (rewards.ts). */ rewards?: Reward[];
+  currency: string; /** Names in src/ui/theme.ts and src/ui/taste.ts; empty for the usual. */ look: string; font: string; /** Empty follows the phone. */ theme?: 'light' | 'dark'; /** No sound with the confetti. */ quiet?: true; /** Badges that were there last time, so only new ones are celebrated. */ seen?: string[]; /** The parts under the large cell on the counter that she wants to see, in her order (home.ts). */ home?: string[]; /** The reward has had its place at the top of that order (home.ts). */ raised?: true; /** Written by someone for her, hidden until the days are there (rewards.ts). */ rewards?: Reward[];
 };
 export type Unit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'min' | 'sec';
 export type Part = { n: number; unit: Unit };

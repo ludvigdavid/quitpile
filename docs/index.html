@@ -23,7 +23,7 @@
         flex: 1;
       }
     </style>
-  <link rel="icon" href="./favicon.ico"/><style>html{--page:#FFFFFF;--clear:rgba(255,255,255,0);--ink:#1A1F27;--soft:#667080;color-scheme:light}html.dark{--page:#0E1115;--clear:rgba(14,17,21,0);--ink:#F2F4F7;--soft:#A0AAB8;color-scheme:dark}html,body{background-color:var(--page)}#edge{position:fixed;top:0;left:0;right:0;z-index:10;height:calc(env(safe-area-inset-top, 0px) + 14px);background-color:var(--page)}#edge::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:linear-gradient(var(--page),var(--clear))}</style><style>*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important}input,textarea{-webkit-user-select:text!important;user-select:text!important}</style><link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.21.1"><link rel="manifest" href="./manifest.json"><meta name="theme-color" content="#FFFFFF"><script>(() => { let t; try { t = localStorage.getItem('quitpile-theme'); } catch {} if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) { document.documentElement.classList.add('dark'); document.querySelector('meta[name=theme-color]').content = '#0E1115'; } })();</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quitpile"><script data-version="0.21.1">(() => {
+  <link rel="icon" href="./favicon.ico"/><style>html{--page:#FFFFFF;--clear:rgba(255,255,255,0);--ink:#1A1F27;--soft:#667080;color-scheme:light}html.dark{--page:#0E1115;--clear:rgba(14,17,21,0);--ink:#F2F4F7;--soft:#A0AAB8;color-scheme:dark}html,body{background-color:var(--page)}#edge{position:fixed;top:0;left:0;right:0;z-index:10;height:calc(env(safe-area-inset-top, 0px) + 14px);background-color:var(--page)}#edge::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:linear-gradient(var(--page),var(--clear))}</style><style>*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important}input,textarea{-webkit-user-select:text!important;user-select:text!important}</style><link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.21.2"><link rel="manifest" href="./manifest.json"><meta name="theme-color" content="#FFFFFF"><script>(() => { let t; try { t = localStorage.getItem('quitpile-theme'); } catch {} if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) { document.documentElement.classList.add('dark'); document.querySelector('meta[name=theme-color]').content = '#0E1115'; } })();</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quitpile"><script data-version="0.21.2">(() => {
   if (!/\.github\.io$/.test(location.hostname)) return;
   const mine = document.currentScript.dataset.version;
   const look = async () => {
@@ -38,7 +38,7 @@
   window.newest = Promise.race([look(), new Promise(r => setTimeout(r, 2500))]);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
 })();
-</script><link rel="preload" as="script" href="./app.js?v=0.21.1"><link rel="preload" as="font" crossorigin href="./files/Outfit_500Medium.ttf?v=0.21.1"><link rel="preload" as="font" crossorigin href="./files/Outfit_800ExtraBold.ttf?v=0.21.1"></head>
+</script><link rel="preload" as="script" href="./app.js?v=0.21.2"><link rel="preload" as="font" crossorigin href="./files/Outfit_500Medium.ttf?v=0.21.2"><link rel="preload" as="font" crossorigin href="./files/Outfit_800ExtraBold.ttf?v=0.21.2"></head>
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
@@ -64,7 +64,7 @@
 <script>try { const a = localStorage.getItem('quitpile-accent'); if (/^#[0-9A-Fa-f]{6}$/.test(a)) document.getElementById('load').style.setProperty('--a', a); } catch {}</script>
 <script>
 // The app starts once this page has been drawn and moves by itself, or it would stand still while the phone reads the code.
-requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const s = document.createElement('script'); s.src = './app.js?v=0.21.1'; document.body.append(s); }, 60)));
+requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const s = document.createElement('script'); s.src = './app.js?v=0.21.2'; document.body.append(s); }, 60)));
 </script>
 <div id="root"></div>
   

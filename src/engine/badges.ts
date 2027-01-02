@@ -48,5 +48,7 @@ export const badges = (s: Save, now: number): Badge[] => {
   for (const x of stepsFor(s)) { const r = [...s.past, [s.since, now] as const].find(([a, b]) => b - a >= x.day * DAY); out.push({ id: `body-${x.id}`, kind: 'body', rank: x.day > 700 ? 3 : x.day > 27 ? 2 : 1, hard: byDays(x.day), icon: x.icon, name: x.name, text: `${x.text} 100% is ${x.full}. It is time passed, not a measurement of you; Statistics has the source.`, part: r ? 1 : Math.min(0.999, real / (x.day * DAY)), left: healthLeft(x, real), ahead: r ? 0 : x.day - real / DAY + wait, on: r && key(new Date(r[0] + x.day * DAY)) }); }
   return out;
 };
+/** Its name where the group it belongs to can't be seen: "3 days in a row" next to "3 days". */
+export const fullName = (b: Badge) => b.name + ({ time: '', body: '', money: ' saved', cigarettes: ' not smoked', vapes: ' not used', row: ' in a row' })[b.kind];
 /** The one to show when several are unlocked at once. */
 export const finest = (all: Badge[]) => [...all].sort((a, b) => Number(b.kind === 'time') - Number(a.kind === 'time') || b.rank - a.rank || all.indexOf(b) - all.indexOf(a))[0];

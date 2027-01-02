@@ -1,5 +1,5 @@
 // Rewards that someone wrote: what it is stays hidden until it opens, with a badge or after a number of days without smoking from the quit date.
-import { badges, type Badge } from './badges.ts';
+import { badges, fullName, type Badge } from './badges.ts';
 import { key, midnight, wholeDays, type Save } from './time.ts';
 export type Reward = { id: string; /** The badge it opens with. Then days is 0. */ badge?: string; /** Without a badge: after how many days it opens, or how many lie between when it repeats. */ days: number; text: string; /** Came from the place all phones share, and goes when it is taken away there. */ shared?: true; every?: true; /** Each time it was opened: the day, after how many days, and the quit time those counted from. */ log?: [day: string, at: number, since: number][]; /** It repeats and came late: those up to here are passed over. */ skip?: [at: number, since: number] };
 export const LONGEST = 120, MOST_DAYS = 999;
@@ -10,8 +10,10 @@ export const waiting = (s: Save) => (s.rewards ?? []).filter(r => r.every || !r.
 let kept: { s: Save; now: number; all: Map<string, Badge> } | undefined;
 /** The badge it opens with, if she has that one: vaping and cigarettes have their own. */
 export const badgeOf = (s: Save, r: Reward, now: number) => { if (!r.badge) return; if (kept?.s !== s || kept.now !== now) kept = { s, now, all: new Map(badges(s, now).map(b => [b.id, b])) }; return kept.all.get(r.badge); };
+/** What it opens with, for a list of several. */
+export const nameOf = (s: Save, r: Reward, now: number, at = nextAt(s, r)) => { const b = badgeOf(s, r, now); return b ? fullName(b) : r.badge ? 'Another badge' : `${at}\u00a0${at === 1 ? 'day' : 'days'}`; };
 /** What she has got, the latest first. */
-export const opened = (s: Save, now: number) => (s.rewards ?? []).flatMap(r => (r.log ?? []).map(([day, at]) => ({ day, at, text: r.text, name: r.badge ? (badgeOf(s, r, now)?.name ?? 'Badge') : `${at}\u00a0${at === 1 ? 'day' : 'days'}` }))).sort((a, b) => b.day.localeCompare(a.day) || b.at - a.at);
+export const opened = (s: Save, now: number) => (s.rewards ?? []).flatMap(r => (r.log ?? []).map(([day, at]) => ({ day, at, text: r.text, name: nameOf(s, r, now, at) }))).sort((a, b) => b.day.localeCompare(a.day) || b.at - a.at);
 /** Days until it opens. Endless when nobody can know. */
 export const daysTo = (s: Save, r: Reward, now: number) => (r.badge ? (badgeOf(s, r, now)?.ahead ?? Infinity) : Math.max(0, nextAt(s, r) - wholeDays(s, now) + (s.since > now ? Math.round((midnight(s.since) - midnight(now)) / DAY) : 0)));
 /** How far she has come, 0 to 1. */

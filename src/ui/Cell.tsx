@@ -51,6 +51,6 @@ export const Fold = ({ id, head, children, start, more, cheer, flat }: { id: str
 /** A name and its value on a line. */
 export const Line = ({ name, value }: { name: string; value: string }) => {
   const { accent } = useTaste();
-  return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><T size={16} color={C.soft}>{name}</T><T size={16} w="heavy" color={accent} style={{ flexShrink: 1, textAlign: 'right' }}>{value}</T></View>;
+  return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><T size={16} color={C.soft} style={{ flexShrink: 1 }}>{name}</T><T size={16} w="heavy" color={accent} style={{ flexShrink: 1, textAlign: 'right' }}>{value}</T></View>;
 };
 export const Title = ({ children, before }: { children: string; before?: ReactNode }) => <Rise i={-1} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>{before}<T size={32} w="heavy" fixed style={{ marginBottom: 2 }}>{children}</T></Rise>;

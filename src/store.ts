@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { drafts, fromMessage, publish, sync, toCode, type Reward } from './engine/rewards';
+import { raise } from './engine/home';
 import { upgrade, type Save } from './engine/time';
 import { fetchCodes, online, putCodes } from './online';
 
@@ -21,10 +22,10 @@ export const useNow = (every: 1000 | 60000) => {
 const real = async () => {
   const t = await AsyncStorage.getItem(KEY), raw = t ? JSON.parse(t) : null, s = upgrade(raw);
   if (raw?.v === 1) { await AsyncStorage.setItem(OLD, t!); if (s) await AsyncStorage.setItem(KEY, JSON.stringify(s)); }
-  return s;
+  return s && raise(s);
 };
 /** The copy that beta works on, if beta is on. */
-const trial = async () => { try { const s = upgrade(JSON.parse((await AsyncStorage.getItem(BETA)) ?? 'null')); return s && { ...s, beta: true as const }; } catch { return null; } };
+const trial = async () => { try { const s = upgrade(JSON.parse((await AsyncStorage.getItem(BETA)) ?? 'null')); return s && { ...raise(s), beta: true as const }; } catch { return null; } };
 export const useSave = () => {
   const [save, set] = useState<Save | null | undefined>(undefined), latest = useRef(save); latest.current = save; // undefined while loading
   useEffect(() => {
