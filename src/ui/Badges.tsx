@@ -12,6 +12,8 @@ import { useStill } from './motion';
 import { shortDate } from './Month';
 import { Button, Link, Press, Sheet, T } from './parts';
 import { spot } from './party';
+import type { BetaDoors } from '../store';
+import { Shared } from './Shared';
 import { BadgeReward } from './Rewards';
 import { ringing } from './sound';
 import { useTaste } from './taste';
@@ -25,14 +27,15 @@ const One = memo(function One({ b, gift, width, onPress }: { b: Badge; /** A rew
   </Press></View>;
 }, (a, b) => a.b.id === b.b.id && a.gift === b.gift && a.b.on === b.b.on && a.width === b.width && a.b.name === b.b.name && percent(a.b.part) === percent(b.b.part));
 /** All badges: unlocked ones in colour with their day, the others grey with how far she has come. */
-export const Badges = memo(function Badges({ save, put, now, width, onHabits }: { save: Save; put: (s: Save) => void; /** In whole minutes. */ now: number; width: number; onHabits: () => void }) {
+export const Badges = memo(function Badges({ save, put, now, width, beta, onHabits }: { beta: BetaDoors; save: Save; put: (s: Save) => void; /** In whole minutes. */ now: number; width: number; onHabits: () => void }) {
   const { accent } = useTaste(), screen = useScreen(), all = badges(save, now), got = all.filter(b => b.on).length, next = all.find(b => b.kind === 'time' && !b.on), [id, setId] = useState<string>(), [open, setOpen] = useState(false), b = all.find(x => x.id === id), one = Math.floor((width - 40 - 20) / 3), show = useRef((i: string) => { setId(i); setOpen(true); }).current;
   return <>
     <Title>Badges</Title>
     <Rise><Cell style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }}>{next ? <Medal {...next} on={false} size={82} /> : null}<View style={{ flex: 1, gap: 7 }}><T size={18} w="heavy">{got} of {all.length} unlocked</T>{next ? <><Bar part={next.part} /><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><T size={14} color={C.soft} style={{ flexShrink: 1 }}>Next: {next.name}</T><T size={14} color={accent}>{next.left}</T></View></> : null}</View></Cell></Rise>
+    {save.beta ? <Rise><Shared save={save} now={now} put={put} doors={beta} /></Rise> : null}
     {KINDS.map(([kind, name], i) => { const mine = all.filter(x => x.kind === kind); return mine.length ? <Rise key={kind} i={i + 1}><Cell style={{ paddingHorizontal: 10, paddingTop: 16, paddingBottom: 10, gap: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 8 }}><T size={18} w="heavy">{name}</T><T size={15} w="heavy" color={accent}>{mine.filter(x => x.on).length} of {mine.length}</T></View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{mine.map(x => <One key={x.id} b={x} gift={!!save.rewards?.some(r => r.badge === x.id)} width={one} onPress={show} />)}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{mine.map(x => <One key={x.id} b={x} gift={(!!save.beta || !save.paused) && !!save.rewards?.some(r => r.badge === x.id)} width={one} onPress={show} />)}</View>
     </Cell></Rise> : null; })}
     {save.habits.length ? null : <Rise i={7}><Cell style={{ padding: 16 }}><T size={16}>{words(save).add} to get badges for money.</T><Link id="habits" text="Add" onPress={onHabits} /></Cell></Rise>}
     <Sheet open={open && !!b} onClose={() => setOpen(false)} title={b?.name ?? ''}>{b ? <>

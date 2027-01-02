@@ -1,3 +1,4 @@
+import { itemsOf, timeOf } from '../engine/items';
 import { EDGES, TAILS } from './Medal';
 import { PATHS, type IconName } from './icons';
 import { present, SUN, type Opened } from './present';
@@ -14,19 +15,24 @@ export const snapshot: ((x: Opened, look: Look) => Promise<Blob>) | null = async
   await Promise.all([font.heavy, font.bold, font.huge].map(f => document.fonts.load(face(40, f)).catch(() => [])));
   /** In lines no wider than room; a word that is too long is cut. */
   const wrap = (t: string, room: number) => { const out: string[] = []; let now = ''; for (const word of t.split(' ')) { const next = now ? `${now} ${word}` : word; if (g.measureText(next).width <= room) { now = next; continue; } if (now) out.push(now); now = ''; for (const c of word) { if (now && g.measureText(now + c).width > room) { out.push(now); now = ''; } now += c; } } return now ? [...out, now] : out; };
-  let px = 96, lines: string[]; do { px -= 4; g.font = face(px * font.scale, font.heavy); lines = wrap(text, CARD - 120); } while (px > 44 && (lines.length > 4 || text.split(' ').some(w => g.measureText(w).width > CARD - 120)));
+  const items = itemsOf(text), many = items.length > 1, room = CARD - 120, head = many ? '' : items[0].what, time = many ? '' : timeOf(items[0]), heavy = (px: number) => { g.font = face(px * font.scale, font.heavy); };
+  let px = 96, lines: string[]; do { px -= 4; heavy(px); lines = head ? wrap(head, room) : []; } while (px > 44 && (lines.length > 4 || head.split(' ').some(w => g.measureText(w).width > room)));
+  const size = items.length > 4 ? 44 : 54, list = many ? items.map(x => { heavy(44); const t = timeOf(x), side = t ? g.measureText(t).width + 30 : 0; heavy(size); return { t, lines: wrap(x.what, room - side) }; }) : [], tall = (n: number) => n * size * 1.2 + (items.length > 4 ? 22 : 34), body = many ? list.reduce((n, x) => n + tall(x.lines.length), 10) : lines.length * px * 1.2 + (time ? 74 : 0);
   g.font = face(42 * font.scale, font.bold); const small = wrap(line, CARD - 120 - (badge ? 170 : 0)), wide = Math.max(...small.map(t => g.measureText(t).width));
-  const row = Math.max(badge ? 150 : 0, small.length * 54), high = 190 + 56 + 26 + lines.length * px * 1.2 + 40 + row + 64, top = (H - high) / 2 + 40, left = (W - CARD) / 2;
+  const row = Math.max(badge ? 150 : 0, small.length * 54), high = 190 + 56 + 26 + body + 40 + row + 64, top = (H - high) / 2 + 40, left = (W - CARD) / 2;
 
   const back = g.createLinearGradient(0, 0, 0, H); back.addColorStop(0, mix('#FFFFFF', fill, 0.1)); back.addColorStop(1, mix('#FFFFFF', fill, 0.24)); g.fillStyle = back; g.fillRect(0, 0, W, H);
   const ray = g.createRadialGradient(50, 50, 5, 50, 50, 50); ray.addColorStop(0, fill + '66'); ray.addColorStop(1, fill + '00'); at(W / 2 - 1000, top + high / 2 - 1000, 20, () => shape(SUN, ray));
   let seed = 7; const any = () => (seed = (seed * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 90; i++) { const x = any() * W, y = any() * H, s = 14 + any() * 16, h = s * (0.5 + any() * 0.9), turn = any() * 6.3; at(x, y, 1, () => block(-s / 2, -h / 2, s, h, i % 4 ? 4 : s, COLORS[i % COLORS.length]), turn); }
+  const fit = Math.min(1, 940 / high); g.translate(W / 2, H / 2 + (fit < 1 ? 100 : 40)); g.scale(fit, fit); g.translate(-W / 2, -H / 2 - 40); // a long list, with the bow still in the picture
   g.save(); g.shadowColor = fill + '59'; g.shadowBlur = 110; g.shadowOffsetY = 40; block(left, top, CARD, high, 88, '#FFFFFF'); g.restore();
 
   const { box, lid } = present(fill); at(W / 2 - 190, top - 220, 380 / 120, () => box.forEach(p => shape(p.d, p.color))); at(W / 2 + 56, top - 89, 380 / 120, () => { g.translate(-60, -60); lid.forEach(p => shape(p.d, p.color)); }, 0.297);
 
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let y = top + 190 + 42; g.fillStyle = fill; g.font = face(46 * font.scale, font.heavy); g.fillText('Your reward', W / 2, y);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let y = top + 190 + 42; g.fillStyle = fill; g.font = face(46 * font.scale, font.heavy); g.fillText(many ? 'Your rewards' : 'Your reward', W / 2, y);
   y += 30; g.fillStyle = INK; g.font = face(px * font.scale, font.heavy); for (const t of lines) { y += px * 1.2; g.fillText(t, W / 2, y - px * 0.1); }
+  if (time) { y += 74; g.fillStyle = fill; heavy(56); g.fillText(time, W / 2, y - 12); }
+  if (many) { y += 10; list.forEach((x, i) => { const h = tall(x.lines.length); if (i) { g.fillStyle = '#EDF0F3'; g.fillRect((W - room) / 2, y - 1, room, 3); } g.textAlign = 'left'; g.fillStyle = INK; heavy(size); x.lines.forEach((t, k) => g.fillText(t, (W - room) / 2, y + h / 2 + (k - (x.lines.length - 1) / 2) * size * 1.2 + size * 0.35)); g.textAlign = 'right'; g.fillStyle = fill; heavy(44); g.fillText(x.t, (W + room) / 2, y + h / 2 + 15); y += h; }); }
   y += 40 + row / 2; const start = (W - wide - (badge ? 170 : 0)) / 2; g.textAlign = badge ? 'left' : 'center'; g.fillStyle = SOFT; g.font = face(42 * font.scale, font.bold); small.forEach((t, i) => g.fillText(t, badge ? start + 170 : W / 2, y + (i - (small.length - 1) / 2) * 54 + 15));
   if (badge) at(start, y - 74, 1.4, () => {
     const { kind, rank, big, small: word, icon } = badge, slope = (a: string, b: string) => { const s = g.createLinearGradient(7, 3, 93, 89); s.addColorStop(0, a); s.addColorStop(1, b); return s; }, round = (r: number) => `M${50 - r} 46a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;

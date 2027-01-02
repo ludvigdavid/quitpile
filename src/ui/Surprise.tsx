@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import type { Badge, Hard } from '../engine/badges';
+import { itemsOf, timeOf } from '../engine/items';
 import { Blur } from './Blur';
 import { ConfettiLayer, party, useScreen } from './Confetti';
 import { Medal } from './Medal';
@@ -22,7 +23,7 @@ const Box = ({ lid }: { lid: ComponentProps<typeof Animated.View>['style'] }) =>
 /** The reward itself: everything behind it blurs, a present drops in and shakes, and out comes a card that floats. With confetti and a trumpet. */
 export const Surprise = ({ open, text, line, badge, hard, share, tap, onClose }: { open: boolean; text: string; /** What it is for. */ line: string; badge?: Badge; hard: Hard; /** With a button that sends a picture of it. */ share?: boolean; /** The present stays closed until she taps it, and then it bursts. */ tap?: boolean; onClose: () => void }) => {
   const screen = useScreen(), still = useStill(), look = useTaste(), { accent, fill } = look, [picture, setPicture] = useState<Blob>(), [there, setThere] = useState(false), [out, setOut] = useState(false), [high, setHigh] = useState(260), [shut, setShut] = useState(false), timers = useRef<ReturnType<typeof setTimeout>[]>([]), of = () => useRef(new Animated.Value(0)).current;
-  const back = of(), drop = of(), shake = of(), burst = of(), float = of(), spin = of(), boom = of(), nudge = of(), width = Math.min(330, screen.width - 48);
+  const back = of(), drop = of(), shake = of(), burst = of(), float = of(), spin = of(), boom = of(), nudge = of(), width = Math.min(330, screen.width - 48), items = itemsOf(text);
   useEffect(() => { if (open) setThere(true); }, [open]);
   useEffect(() => {
     if (!there) return;
@@ -66,7 +67,8 @@ export const Surprise = ({ open, text, line, badge, hard, share, tap, onClose }:
         </Animated.View>
         {tap ? <Animated.View pointerEvents="none" aria-hidden style={{ position: 'absolute', zIndex: 2, top: high / 2 + 138, left: -20, right: -20, gap: 2, opacity: shut ? 1 : 0 }}><T size={26} w="heavy" center>A reward for you</T><T size={18} w="heavy" color={accent} center>Tap to open</T></Animated.View> : null}
         <Animated.View pointerEvents={tap && !out ? 'none' : 'auto'} testID={out ? 'gift' : undefined} accessibilityViewIsModal aria-hidden={!out} onLayout={e => setHigh(e.nativeEvent.layout.height)} style={{ width: '100%', borderRadius: 34, backgroundColor: C.sheet, boxShadow: `0px 18px 50px ${fill}59, ${C.lift}`, paddingTop: 66, paddingHorizontal: 22, paddingBottom: 22, gap: 16, opacity: burst.interpolate({ inputRange: [0, 0.35], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ scale: go(burst, 0.45, 1) }] }}>
-          <View style={{ gap: 3 }}><T size={16} w="heavy" color={accent} center>Your reward</T><T size={30} w="heavy" center>{text}</T></View>
+          {items.length > 1 ? <View style={{ gap: 4 }}><T size={16} w="heavy" color={accent} center>Your rewards</T>{items.map((x, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: items.length > 4 ? 4 : 7, borderTopWidth: i ? 1 : 0, borderColor: C.line }}><T size={items.length > 4 ? 18 : 21} w="heavy" style={{ flexShrink: 1 }}>{x.what}</T>{timeOf(x) ? <T size={16} w="heavy" color={accent} style={{ flexShrink: 0 }}>{timeOf(x)}</T> : null}</View>)}</View>
+            : <View style={{ gap: 3 }}><T size={16} w="heavy" color={accent} center>Your reward</T><T size={30} w="heavy" center>{items[0].what}</T>{timeOf(items[0]) ? <T size={20} w="heavy" color={accent} center>{timeOf(items[0])}</T> : null}</View>}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>{badge ? <Medal {...badge} on size={46} /> : null}<T size={16} color={C.soft} center style={{ flexShrink: 1 }}>{line}</T></View>
           {share && snapshot ? <View style={{ gap: 4, marginBottom: -10 }}><Button id="gift-send" text="Send as a picture" disabled={!picture} onPress={() => { if (picture) sendPicture(picture); }} /><Link id="gift-close" text="Close" onPress={close} /></View> : <Button id="gift-close" text="Close" disabled={!out} onPress={close} />}
         </Animated.View>

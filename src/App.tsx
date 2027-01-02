@@ -48,7 +48,7 @@ function Main() {
     if (!more.length) { keep(); return; }
     const id = setTimeout(() => { setFresh(more); keep(); }, 900); return () => clearTimeout(id); // after the confetti has gone up
   }, [ids, shown, !!save]);
-  const page = (s: Save) => set ? <Settings save={s} now={now} put={put} beta={beta} onBadges={() => go('badges')} width={box.w} open={open} onBack={() => { setOpen(undefined); setSet(false); }} /> : tab === 'stats' ? <Stats save={s} now={whole} onHabits={habits} /> : tab === 'calendar' ? <Calendar save={s} today={today} width={box.w} onDay={onDay} /> : <Badges save={s} put={put} now={whole} width={box.w} onHabits={habits} />;
+  const page = (s: Save) => set ? <Settings save={s} now={now} put={put} beta={beta} onBadges={() => go('badges')} width={box.w} open={open} onBack={() => { setOpen(undefined); setSet(false); }} /> : tab === 'stats' ? <Stats save={s} now={whole} onHabits={habits} /> : tab === 'calendar' ? <Calendar save={s} today={today} width={box.w} onDay={onDay} /> : <Badges beta={beta} save={s} put={put} now={whole} width={box.w} onHabits={habits} />;
   return (
     <Taste value={taste}><StatusBar style={dark ? 'light' : 'dark'} /><View style={{ flex: 1, backgroundColor: C.page, alignItems: 'center' }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 480, overflow: 'hidden' }} onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!typing()) setBox(b => (b.w === w && b.h === h ? b : { w, h })); }}>

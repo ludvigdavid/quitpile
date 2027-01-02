@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Platform, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextStyle } from 'react-native';
+import { useStill } from './motion';
 import { Press, T } from './parts';
 import { useTaste } from './taste';
 import { C } from './theme';
@@ -21,10 +22,18 @@ export const Stepper = ({ value, onChange, min = 1, max = 99, id }: { value: num
     </View>
   );
 };
+/** On or off, like the phone's own. */
+export const Switch = ({ on, onPress, label, id, disabled }: { on: boolean; onPress: () => void; label: string; id?: string; disabled?: boolean }) => {
+  const { fill } = useTaste(), still = useStill(), v = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => { Animated.timing(v, { toValue: on ? 1 : 0, duration: still ? 0 : 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [on]);
+  return <Pressable testID={id} onPress={onPress} disabled={disabled} hitSlop={8} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on, disabled }} aria-checked={on} style={{ opacity: disabled ? 0.5 : 1 }}>
+    <Animated.View style={{ width: 54, height: 32, borderRadius: 16, padding: 3, backgroundColor: v.interpolate({ inputRange: [0, 1], outputRange: [C.faint, fill] }) }}><Animated.View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#fff', boxShadow: '0px 1px 4px rgba(0,0,0,0.2)', transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, 22] }) }] }} /></Animated.View>
+  </Pressable>;
+};
 /** One line of words. */
-export const TextLine = ({ text, onText, hint, label, id, max, digits }: { digits?: boolean; text: string; onText: (t: string) => void; hint: string; label: string; id?: string; max?: number }) => {
+export const TextLine = ({ text, onText, hint, label, id, max, digits, style }: { digits?: boolean | 'decimal'; style?: StyleProp<TextStyle>; text: string; onText: (t: string) => void; hint: string; label: string; id?: string; max?: number }) => {
   const { font, dark } = useTaste();
-  return <TextInput testID={id} value={text} onChangeText={onText} maxLength={max} inputMode={digits ? 'numeric' : 'text'} autoComplete="off" placeholder={hint} placeholderTextColor={C.soft} keyboardAppearance={dark ? 'dark' : 'light'} accessibilityLabel={label} style={[{ height: 52, borderRadius: 16, paddingHorizontal: 16, fontSize: 17 * font.scale, fontFamily: font.bold, color: C.ink, backgroundColor: C.field, width: '100%' }, noOutline]} />;
+  return <TextInput testID={id} value={text} onChangeText={onText} maxLength={max} inputMode={digits === 'decimal' ? 'decimal' : digits ? 'numeric' : 'text'} autoComplete="off" placeholder={hint} placeholderTextColor={C.soft} keyboardAppearance={dark ? 'dark' : 'light'} accessibilityLabel={label} style={[{ height: 52, borderRadius: 16, paddingHorizontal: 16, fontSize: 17 * font.scale, fontFamily: font.bold, color: C.ink, backgroundColor: C.field, width: '100%' }, noOutline, style]} />;
 };
 export const AmountInput = ({ text, onText, currency, id, auto }: { text: string; onText: (t: string) => void; currency: string; id?: string; auto?: boolean }) => {
   const { font, dark } = useTaste();
@@ -35,10 +44,10 @@ export const AmountInput = ({ text, onText, currency, id, auto }: { text: string
   </View>
   );
 };
-export const Chips = <V extends string>({ items, value, onPick }: { items: readonly V[]; value: V; onPick: (v: V) => void }) => {
+export const Chips = <V extends string>({ items, value, onPick }: { items: readonly V[]; /** One, or all that are picked. */ value: V | readonly V[]; onPick: (v: V) => void }) => {
   const { fill } = useTaste();
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-    {items.map(x => <Press key={x} onPress={() => onPick(x)} selected={x === value} style={[s.chip, { backgroundColor: x === value ? fill : C.field }]}><T size={16}  color={x === value ? '#fff' : C.ink}>{x}</T></Press>)}
+    {items.map(x => { const on = typeof value === 'string' ? x === value : value.includes(x); return <Press key={x} onPress={() => onPick(x)} selected={on} style={[s.chip, { backgroundColor: on ? fill : C.field }]}><T size={16} color={on ? '#fff' : C.ink}>{x}</T></Press>; })}
   </View>;
 };
 

@@ -90,6 +90,17 @@ test('vaping: money, steps and badges of its own, and a change keeps what was sa
   const had = B.badges(c, now).filter(b => b.kind === 'cigarettes' && b.on).map(b => b.id); assert.deepEqual(B.badges(moved, now).filter(b => b.kind === 'cigarettes').map(b => b.id), had); assert.ok(Math.abs(S.saved(S.setHabit({ ...c, quit: 'vape' }, vape, now, true), q + 7 * D) - 70) < 1e-6);
   assert.equal(S.upgrade(JSON.parse(JSON.stringify(c))).quit, undefined); assert.equal(S.upgrade(JSON.parse(JSON.stringify(v))).quit, 'vape'); assert.ok(L.VAPE_STEPS.every((s, i, a) => !i || s.day >= a[i - 1].day));
 });
+test('rewards turned off for every phone are hidden, none opens, and nothing is lost', async () => {
+  const R = await import('../src/engine/rewards.ts'), H = await import('../src/engine/home.ts'), at = d => t(2026, 12, 1 + d, 12), q = S.start(t(2026, 12, 1)), a = R.withBadge('time-1-week', 'Massage'), b = R.withBadge('time-1-month', 'Spa'), on = R.sync(q, [a, b], at(2)), off = R.sync(on, [a, b], at(3), true);
+  assert.ok(H.home(on).shown.includes('reward')); assert.ok(!H.home(off).shown.includes('reward')); assert.equal(R.due(on, at(8)).length, 1); assert.equal(R.due(off, at(8)).length, 0); assert.equal(R.sync(off, [a, b], at(4), true), off); const back = R.sync(off, [a, b], at(8)); assert.deepEqual(back.rewards, on.rewards); assert.equal(R.due(back, at(8)).length, 1);
+  assert.equal(R.differ([a, b], [b, a]), 0); assert.equal(R.differ([R.withBadge('time-1-week', 'Cinema'), b], [a, b]), 1); assert.equal(R.differ([], [a, b]), 2);
+});
+test('a reward of several things, each with a time', async () => {
+  const I = await import('../src/engine/items.ts'), R = await import('../src/engine/rewards.ts'), item = (what, long = '', unit = 'min') => ({ what, long, unit });
+  for (const t of ['Massage', 'Foot massage (10 min)', 'Full-body massage with cream (1 hr)', 'Dinner + Massage (1.5 hr) + Cinema', 'Bio (2D)', '']) assert.equal(I.textOf(I.itemsOf(t)), t); // what is shared already keeps its text, and so its id
+  assert.deepEqual(I.itemsOf('Dinner + Foot massage (10 min)'), [item('Dinner'), item('Foot massage', '10')]); assert.equal(I.textOf([item('  Spa  day ', '2.', 'hr'), item(' '), item('Cinema', '0')]), 'Spa day (2 hr) + Cinema'); assert.equal(I.told('Dinner + Spa (2 hr)'), 'Dinner, Spa (2 hr)');
+  const r = R.withBadge('time-1-week', 'Dinner + Spa (2 hr)'); assert.deepEqual(R.fromMessage(R.toCode(r)), [r]);
+});
 test('the parts on the counter: her order, hidden ones, and those that need an answer', async () => {
   const H = await import('../src/engine/home.ts'); let s = S.start(t(2026, 12, 1)); assert.deepEqual(H.home(s), { shown: ['money', 'health', 'badge', 'row'], hidden: ['days', 'year'] });
   s = H.arrange(S.setHabit(s, { perDay: 10, packPrice: 50, perPack: 20 }, 0), ['time', 'health', 'units']); assert.deepEqual(H.home(s).shown, ['time', 'health', 'units']); const v = { ...s, quit: 'vape' }; assert.deepEqual(H.home(v).shown, ['health', 'units']); assert.deepEqual(H.home({ ...H.arrange(v, ['units', 'health']), quit: undefined }).shown, ['units', 'health', 'time']);
@@ -98,9 +109,9 @@ test('the parts on the counter: her order, hidden ones, and those that need an a
   const gift = x => ({ ...x, rewards: [{ id: 'a', days: 9, text: 'x' }] }), old = o => H.home(gift(H.raise({ ...S.start(0), home: o }))).shown; assert.deepEqual(H.home(gift(H.arrange(S.start(0), ['money', 'row', 'badge']))).shown, ['reward', 'money', 'row', 'badge']);
   assert.deepEqual(old(['money', 'row', 'health', 'reward', 'units']), ['reward', 'money', 'row', 'health']); assert.deepEqual(old(['row', 'reward', 'health']), ['row', 'reward', 'health']); const last = H.arrange(gift(S.start(0)), ['row', 'reward']); assert.equal(H.raise(last), last);
 });
-test('rewards: hidden until the days are there, and sent in a message', async () => {
+test('rewards: hidden until the days are there, and sent as letters', async () => {
   const R = await import('../src/engine/rewards.ts'), H = await import('../src/engine/home.ts'), now = t(2026, 12, 20, 15), q = S.start(t(2026, 12, 1, 9)), m = R.reward(20, '  en  härlig massage 💆 & bad | 100% ');
-  assert.equal(m.text, 'en härlig massage 💆 & bad | 100%'); const text = R.message(m); assert.ok(!/massage/.test(text)); assert.deepEqual(R.fromMessage(text), [m]); assert.deepEqual(R.fromMessage(text.replaceAll('\n', '') + text), [m, m]);
+  assert.equal(m.text, 'en härlig massage 💆 & bad | 100%'); const text = R.toCode(m); assert.ok(!/massage/.test(text)); assert.deepEqual(R.fromMessage(text), [m]); assert.deepEqual(R.fromMessage(text + ' ' + text), [m, m]);
   assert.deepEqual(R.fromMessage(text.replace(/qp1(.)/, (_, c) => 'qp1' + (c === 'a' ? 'b' : 'a'))), []); assert.deepEqual(R.fromMessage('hello qp1abc.'), []); assert.equal(R.reward(5, '  '), null);
   for (let i = 1; i < 400; i++) { const r = R.reward(i, 'x'.repeat(i % 120 + 1) + 'åäö€'[i % 4], i % 3 === 0); assert.deepEqual(R.fromMessage(R.toCode(r)), [r]); }
   let s = R.add(q, m, now); assert.equal(R.add(s, m, now), s); assert.equal(R.countdown(s, m, now), 'Reward today'); assert.deepEqual(R.due(s, now), []); assert.equal(R.countdown(s, m, t(2026, 12, 10, 15)), 'Reward in 11 days'); assert.equal(R.countdown(S.mark(s, '2026-12-19'), m, t(2026, 12, 19, 15)), 'Reward tomorrow'); assert.equal(R.countdown(s, m, t(2026, 11, 29, 15)), 'Reward in 22 days');
@@ -113,14 +124,13 @@ test('rewards: repeating ones, changes, and from beta to the real save', async (
   s = R.receive(s, e.id, at(30)); assert.equal(next(s), 35); assert.deepEqual(R.opened(s, at(31)).map(o => o.at), [28, 7]); // away for weeks: one, not three
   const late = R.add(q, e, at(15)); assert.equal(next(late), 21); assert.deepEqual(R.due(late, at(15)), []); const moved = S.quitAt(late, t(2026, 12, 2)); assert.equal(next(moved), 21);
   const again = S.again(s, at(31)); assert.equal(next(again), 7); assert.equal(next(S.undo(again)), 35);
-  const c = R.change(s, e.id, R.reward(10, 'Cinema', true), at(31)); assert.equal(next(c), 40); assert.equal(R.opened(c, at(31)).length, 2); assert.equal(R.change(s, e.id, e, at(31)), s);
   const one = R.reward(20, 'Dinner'), real = R.receive(R.add(R.add(q, e, at(0)), one, at(0)), e.id, at(7)), tested = R.receive(R.add({ ...real, beta: true }, R.reward(9, 'Book'), at(10)), one.id, at(10)), out = R.publish(real, tested.rewards, at(10));
   assert.equal(out.beta, undefined); assert.deepEqual(out.rewards.map(r => [r.text, r.log?.length ?? 0]), [['Cinema', 1], ['Dinner', 0], ['Book', 0]]); assert.deepEqual(R.publish(real, R.remove(tested, one.id).rewards, at(10)).rewards.map(r => r.text), ['Cinema', 'Book']);
   assert.deepEqual(R.drafts(real, [R.reward(9, 'Book')], at(10)).map(r => r.text), ['Book', 'Cinema', 'Dinner']); assert.deepEqual(R.drafts(q, [], at(0)), []);
 });
 test('rewards: with a badge', async () => {
   const R = await import('../src/engine/rewards.ts'), B = await import('../src/engine/badges.ts'), q = S.start(t(2026, 12, 1)), at = (d, h = 12) => t(2026, 12, 1 + d, h), w = R.withBadge('time-1-week', 'Massage'), say = (s, r, now) => R.countdown(s, r, now);
-  assert.deepEqual(R.fromMessage(R.message(w)), [w]); let s = R.add(q, w, at(2)); assert.equal(say(s, w, at(2)), 'Reward in 5 days'); assert.equal(say(S.mark(s, '2026-12-03'), w, at(2)), 'Reward in 4 days'); assert.equal(say(s, w, at(6)), 'Reward today'); assert.deepEqual(R.due(s, at(6)), []); assert.equal(say(s, w, t(2026, 11, 29, 9)), 'Reward in 9 days');
+  assert.deepEqual(R.fromMessage(R.toCode(w)), [w]); let s = R.add(q, w, at(2)); assert.equal(say(s, w, at(2)), 'Reward in 5 days'); assert.equal(say(S.mark(s, '2026-12-03'), w, at(2)), 'Reward in 4 days'); assert.equal(say(s, w, at(6)), 'Reward today'); assert.deepEqual(R.due(s, at(6)), []); assert.equal(say(s, w, t(2026, 11, 29, 9)), 'Reward in 9 days');
   const on = S.mark(s, '2026-12-07'); assert.deepEqual(R.due(on, at(6)), [w]); const got = R.receive(on, w.id, at(6)); assert.deepEqual(R.due(got, at(6)), []); assert.equal(R.opened(got, at(6))[0].name, '1 week'); const full = S.setHabit({ ...got, quit: 'vape' }, { perDay: 1, packPrice: 50, perPack: 1, vape: 'pod' }, 0), called = id => B.fullName(B.badges(full, at(6)).find(b => b.id === id)).replace(/\u00a0/g, ' '); assert.deepEqual(['time-3-day', 'row-3', 'money-1', 'vapes-2'].map(called), ['3 days', '3 days in a row', '100 kr saved', '3 pods not used']);
   const other = R.withBadge('time-1-week', 'Flowers'); assert.deepEqual(R.add(s, other, at(2)).rewards.map(r => r.text), ['Flowers']); assert.deepEqual(R.add(got, other, at(7)).rewards.map(r => r.text), ['Massage', 'Flowers']);
   const cash = R.withBadge('money-3', 'Cinema'), rich = R.add(S.setHabit(s, { perDay: 20, packPrice: 50, perPack: 20 }, 0), cash, at(2)); assert.equal(say(rich, cash, at(2, 0)), 'Reward in about 18 days'); assert.deepEqual(R.inTurn(rich, at(2)).map(r => r.text), ['Massage', 'Cinema']); assert.equal(say(R.add(q, cash, at(2)), cash, at(2)), 'Reward waiting');
