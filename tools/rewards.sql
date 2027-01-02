@@ -22,7 +22,7 @@ begin
   if length(coalesce(password, '')) < 8 or length(password) > 72 then return 'short'; end if;
   select pass into had from public.quitpile_rewards for update;
   if had is not null and had <> extensions.crypt(password, had) then perform pg_catalog.pg_sleep(1); return 'wrong'; end if;
-  update public.quitpile_rewards set codes = coalesce(new_codes, ''), changed = now(), pass = coalesce(had, extensions.crypt(password, extensions.gen_salt('bf', 10)));
+  update public.quitpile_rewards set codes = coalesce(new_codes, ''), changed = now(), pass = coalesce(had, extensions.crypt(password, extensions.gen_salt('bf', 10))) where one; -- Supabase refuses an update without a where
   return 'ok';
 end $$;
 

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { add, change, badgeOf, countdown, daysTo, fromMessage, LONGEST, message, MOST_DAYS, nextAt, remove, reward, withBadge, type Reward } from '../engine/rewards';
 import { wholeDays, type Save } from '../engine/time';
 import { words } from '../engine/words';
-import { online } from '../online';
+import { online, trouble } from '../online';
 import type { BetaDoors } from '../store';
 import { Chips, Stepper, TextLine } from './inputs';
 import { Button, Link, T } from './parts';
@@ -44,9 +44,9 @@ const Form = ({ save, now, old, onSave, onTest, onClose }: { save: Save; now: nu
 };
 /** Gives every phone the rewards. The password is asked for once on each phone that may do it. */
 const Share = ({ save, doors }: { save: Save; doors: BetaDoors }) => {
-  const { accent } = useTaste(), [pass, setPass] = useState(''), [has, setHas] = useState<{ known: boolean; chosen: boolean }>(), [busy, setBusy] = useState(false), [said, setSaid] = useState(''), list = save.rewards ?? [], look = () => { doors.password().then(setHas, () => setSaid('No connection. Try again in a while.')); };
+  const { accent } = useTaste(), [pass, setPass] = useState(''), [has, setHas] = useState<{ known: boolean; chosen: boolean }>(), [busy, setBusy] = useState(false), [said, setSaid] = useState(''), list = save.rewards ?? [], look = () => { doors.password().then(setHas, e => setSaid(`${trouble(e)} Try again in a while.`)); };
   useEffect(look, []);
-  const go = () => { setBusy(true); setSaid(''); doors.share(list, pass.trim()).then(a => { setSaid(a === 'ok' ? (list.length ? 'Done. Every phone gets these the next time Quitpile is opened.' : 'Done. There are no rewards on any phone now.') : a === 'wrong' ? 'Wrong password.' : 'At least 8 characters.'); if (a === 'ok') setPass(''); look(); }, () => setSaid('No connection. Nothing was changed.')).finally(() => setBusy(false)); };
+  const go = () => { setBusy(true); setSaid(''); doors.share(list, pass.trim()).then(a => { setSaid(a === 'ok' ? (list.length ? 'Done. Every phone gets these the next time Quitpile is opened.' : 'Done. There are no rewards on any phone now.') : a === 'wrong' ? 'Wrong password.' : 'At least 8 characters.'); if (a === 'ok') setPass(''); look(); }, e => setSaid(`${trouble(e)} Nothing was changed.`)).finally(() => setBusy(false)); };
   return <>
     {has && !has.known ? <><T size={16} w="heavy">{has.chosen ? 'Your password for the rewards' : 'Choose a password for the rewards'}</T><TextLine id="reward-pass" text={pass} onText={t => { setPass(t); setSaid(''); }} hint="At least 8 characters" label="Password" max={72} />{has.chosen ? null : <T size={14} color={C.soft}>Only someone with it can change the rewards. Write it down.</T>}</> : null}
     <Button id="reward-share" text={busy ? 'One moment' : 'Use on all phones'} disabled={busy || !has || (!has.known && pass.trim().length < 8)} onPress={go} />
