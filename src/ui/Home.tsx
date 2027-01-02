@@ -87,7 +87,7 @@ const More = memo(function More({ save, now, width, onHabits, onBadges, onArrang
     {items.length ? <Rise i={2}><Cell style={{ paddingVertical: 4 }}><Sort width={width} onOrder={ids => onArrange([...ids, ...shown.filter(s => !ids.includes(s))])} onDragging={onDragging} items={items.map(({ id, x }, i) => ({ id, node: <>{i ? <View style={{ height: 1, marginHorizontal: 16, backgroundColor: C.line }} /> : null}{row(id, x!)}</> }))} /></Cell></Rise> : null}
     <Link id="edit" text="Edit" onPress={() => setEdit(true)} />
     <Sheet open={edit} onClose={() => setEdit(false)} title="Main page">
-      <T size={15} color={C.soft}>You can also hold a row on the main page and drag it.</T>
+      <T size={15} color={C.soft}>Or hold a row on the main page and drag it.</T>
       <View style={{ gap: 10 }}>{[...shown, ...hidden].map((id, i) => { const on = i < shown.length, name = title(id); return <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Bubble name={icon(id)} size={38} /><T size={16} w="heavy" color={on ? C.ink : C.soft} style={{ flex: 1, marginLeft: 4 }}>{name}</T>
         {on ? <>{small('up', `Move ${name} up`, !i, () => swap(i, i - 1))}{small('down', `Move ${name} down`, i === shown.length - 1, () => swap(i, i + 1))}</> : null}
