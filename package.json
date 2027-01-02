@@ -1,6 +1,6 @@
 {
   "name": "quitpile",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "main": "index",
   "dependencies": {
     "@expo-google-fonts/bebas-neue": "^0.4.1",

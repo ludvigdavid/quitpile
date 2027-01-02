@@ -90,3 +90,8 @@ test('vaping: money, steps and badges of its own, and a change keeps what was sa
   const had = B.badges(c, now).filter(b => b.kind === 'cigarettes' && b.on).map(b => b.id); assert.deepEqual(B.badges(moved, now).filter(b => b.kind === 'cigarettes').map(b => b.id), had); assert.ok(Math.abs(S.saved(S.setHabit({ ...c, quit: 'vape' }, vape, now, true), q + 7 * D) - 70) < 1e-6);
   assert.equal(S.upgrade(JSON.parse(JSON.stringify(c))).quit, undefined); assert.equal(S.upgrade(JSON.parse(JSON.stringify(v))).quit, 'vape'); assert.ok(L.VAPE_STEPS.every((s, i, a) => !i || s.day >= a[i - 1].day));
 });
+test('the parts on the counter: her order, hidden ones, and those that need an answer', async () => {
+  const H = await import('../src/engine/home.ts'); let s = S.start(t(2026, 12, 1)); assert.deepEqual(H.home(s), { shown: ['money', 'health', 'badge', 'row'], hidden: ['days', 'year'] });
+  s = H.arrange(S.setHabit(s, { perDay: 10, packPrice: 50, perPack: 20 }, 0), ['time', 'health', 'units']); assert.deepEqual(H.home(s).shown, ['time', 'health', 'units']); const v = { ...s, quit: 'vape' }; assert.deepEqual(H.home(v).shown, ['health', 'units']); assert.deepEqual(H.home({ ...H.arrange(v, ['units', 'health']), quit: undefined }).shown, ['units', 'health', 'time']);
+  assert.deepEqual(H.home({ ...s, home: ['x', 'row', 'row'] }).shown, ['row']); assert.deepEqual(H.home(S.upgrade(JSON.parse(JSON.stringify(H.arrange(s, []))))).shown, []);
+});

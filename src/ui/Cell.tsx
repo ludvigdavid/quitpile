@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { party, useScreen } from './Confetti';
 import { Icon, type IconName } from './icons';
 import { useStill } from './motion';
 import { T } from './parts';
 import { spot } from './party';
+import { Held } from './Sort';
 import { useTaste } from './taste';
 import { C, SHADOW } from './theme';
 
@@ -32,12 +33,11 @@ export const Bar = ({ part }: { part: number }) => {
   );
 };
 /** A cell that opens when it is tapped. Its content is only made while it is open. */
-export const Fold = ({ id, head, children, start, more, cheer }: { id: string; /** Always shown under the head, and part of what opens it. */ more?: ReactNode; head: ReactNode; children: ReactNode; start?: boolean; /** Confetti when it is opened: it is accomplished. */ cheer?: boolean }) => {
-  const { accent } = useTaste(), still = useStill(), screen = useScreen(), [open, setOpen] = useState(!!start), [there, setThere] = useState(!!start), [high, setHigh] = useState(0), v = useRef(new Animated.Value(start ? 1 : 0)).current;
+export const Fold = ({ id, head, children, start, more, cheer, flat }: { id: string; /** Always shown under the head, and part of what opens it. */ more?: ReactNode; head: ReactNode; children: ReactNode; start?: boolean; /** Confetti when it is opened: it is accomplished. */ cheer?: boolean; /** A row in a cell that is there already. */ flat?: boolean }) => {
+  const { accent } = useTaste(), still = useStill(), held = useContext(Held), screen = useScreen(), [open, setOpen] = useState(!!start), [there, setThere] = useState(!!start), [high, setHigh] = useState(0), v = useRef(new Animated.Value(start ? 1 : 0)).current;
   useEffect(() => { if (open) setThere(true); if (open && !high) return; Animated.timing(v, { toValue: open ? 1 : 0, duration: still ? 0 : 280, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(({ finished }) => { if (finished && !open) { setThere(false); setHigh(0); } }); }, [open, high > 0]);
-  return (
-    <Cell>
-      <Pressable testID={id} onPress={e => { if (cheer && !open) party(spot(e, screen), { n: 44 }); setOpen(!open); }} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ padding: 16, gap: 14 }}>
+  const all = <>
+      <Pressable testID={id} onPress={e => { if (held.current) return; if (cheer && !open) party(spot(e, screen), { n: 44 }); setOpen(!open); }} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ paddingHorizontal: 16, paddingVertical: flat ? 11 : 16, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ flex: 1 }}>{head}</View>
         <Animated.View style={{ transform: [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}><Icon name="down" size={20} width={2.2} color={open ? accent : C.faint} /></Animated.View></View>
         {more}
@@ -45,8 +45,8 @@ export const Fold = ({ id, head, children, start, more, cheer }: { id: string; /
       {there ? <Animated.View style={{ overflow: 'hidden', opacity: v, height: v.interpolate({ inputRange: [0, 1], outputRange: [0, high] }) }}>
         <View onLayout={e => setHigh(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, paddingHorizontal: 16, paddingBottom: 18, gap: 12 }}>{children}</View>
       </Animated.View> : null}
-    </Cell>
-  );
+  </>;
+  return flat ? <View>{all}</View> : <Cell>{all}</Cell>;
 };
 /** A name and its value on a line. */
 export const Line = ({ name, value }: { name: string; value: string }) => {
