@@ -7,7 +7,7 @@ import { ConfettiLayer, party, useScreen } from './Confetti';
 import { Medal } from './Medal';
 import { useStill } from './motion';
 import { Button, Link, T } from './parts';
-import { BOW, STREAKS, SUN } from './present';
+import { present, STREAKS, SUN } from './present';
 import { sendPicture, snapshot } from './snapshot';
 import { ringing } from './sound';
 import { useTaste } from './taste';
@@ -16,11 +16,8 @@ import { C, mix } from './theme';
 const useNativeDriver = Platform.OS !== 'web', BOX = 136, RAYS = 760, BANG = 620, FUSE = 640;
 /** The present: a box, and its lid that comes off. */
 const Box = ({ lid }: { lid: ComponentProps<typeof Animated.View>['style'] }) => {
-  const { fill } = useTaste(), light = mix('#FFFFFF', fill, 0.72), dark = mix('#101828', fill, 0.8);
-  return <View style={{ width: BOX, height: BOX }}>
-    <Svg width={BOX} height={BOX} viewBox="0 0 120 120"><Rect x={20} y={50} width={80} height={62} rx={11} fill={fill} /><Path d="M20 50H100V60H20Z" fill={dark} opacity={0.55} /><Rect x={51} y={50} width={18} height={62} fill="#fff" opacity={0.92} /></Svg>
-    <Animated.View style={[StyleSheet.absoluteFill, lid]}><Svg width={BOX} height={BOX} viewBox="0 0 120 120"><Path d={BOW} fill="none" stroke="#fff" strokeWidth={11} strokeLinejoin="round" /><Path d={BOW} fill="none" stroke={light} strokeWidth={6.5} strokeLinejoin="round" /><Rect x={12} y={32} width={96} height={24} rx={8} fill={light} /><Rect x={51} y={32} width={18} height={24} fill="#fff" opacity={0.92} /></Svg></Animated.View>
-  </View>;
+  const { fill } = useTaste(), { box, lid: top } = present(fill), draw = (all: typeof box) => <Svg width={BOX} height={BOX} viewBox="0 0 120 120">{all.map(p => <Path key={p.d} d={p.d} fill={p.color} />)}</Svg>;
+  return <View style={{ width: BOX, height: BOX }}>{draw(box)}<Animated.View style={[StyleSheet.absoluteFill, lid]}>{draw(top)}</Animated.View></View>;
 };
 /** The reward itself: everything behind it blurs, a present drops in and shakes, and out comes a card that floats. With confetti and a trumpet. */
 export const Surprise = ({ open, text, line, badge, hard, share, tap, onClose }: { open: boolean; text: string; /** What it is for. */ line: string; badge?: Badge; hard: Hard; /** With a button that sends a picture of it. */ share?: boolean; /** The present stays closed until she taps it, and then it bursts. */ tap?: boolean; onClose: () => void }) => {

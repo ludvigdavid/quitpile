@@ -1,6 +1,6 @@
 import { EDGES, TAILS } from './Medal';
 import { PATHS, type IconName } from './icons';
-import { BOW, SUN, type Opened } from './present';
+import { present, SUN, type Opened } from './present';
 import type { Look } from './taste';
 import { mix } from './theme';
 import { COLORS } from './confetti';
@@ -8,7 +8,7 @@ import { COLORS } from './confetti';
 const W = 1080, H = 1350, CARD = 860, INK = '#1A1F27', SOFT = '#667080';
 /** An opened reward as a picture that looks like the pop-up. Always light, so it suits any chat. */
 export const snapshot: ((x: Opened, look: Look) => Promise<Blob>) | null = async ({ text, line, badge }, { fill, font }) => {
-  const el = document.createElement('canvas'); el.width = W; el.height = H; const g = el.getContext('2d')!, light = mix('#FFFFFF', fill, 0.72), dark = mix('#101828', fill, 0.8);
+  const el = document.createElement('canvas'); el.width = W; el.height = H; const g = el.getContext('2d')!;
   const face = (px: number, name: string) => `${px}px ${name}`, at = (x: number, y: number, k: number, draw: () => void, turn = 0) => { g.save(); g.translate(x, y); g.rotate(turn); g.scale(k, k); draw(); g.restore(); };
   const shape = (d: string, color: string | CanvasGradient) => { g.fillStyle = color; g.fill(new Path2D(d)); }, stroke = (d: string, color: string | CanvasGradient, width: number) => { g.strokeStyle = color; g.lineWidth = width; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(d)); }, block = (x: number, y: number, w: number, h: number, r: number, color: string) => { g.fillStyle = color; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   await Promise.all([font.heavy, font.bold, font.huge].map(f => document.fonts.load(face(40, f)).catch(() => [])));
@@ -23,8 +23,7 @@ export const snapshot: ((x: Opened, look: Look) => Promise<Blob>) | null = async
   let seed = 7; const any = () => (seed = (seed * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 90; i++) { const x = any() * W, y = any() * H, s = 14 + any() * 16, h = s * (0.5 + any() * 0.9), turn = any() * 6.3; at(x, y, 1, () => block(-s / 2, -h / 2, s, h, i % 4 ? 4 : s, COLORS[i % COLORS.length]), turn); }
   g.save(); g.shadowColor = fill + '59'; g.shadowBlur = 110; g.shadowOffsetY = 40; block(left, top, CARD, high, 88, '#FFFFFF'); g.restore();
 
-  at(W / 2 - 190, top - 220, 380 / 120, () => { block(20, 50, 80, 62, 11, fill); g.globalAlpha = 0.55; shape('M20 50H100V60H20Z', dark); g.globalAlpha = 0.92; block(51, 50, 18, 62, 0, '#fff'); g.globalAlpha = 1; });
-  at(W / 2 + 56, top - 89, 380 / 120, () => { g.translate(-60, -60); stroke(BOW, '#fff', 11); stroke(BOW, light, 6.5); block(12, 32, 96, 24, 8, light); g.globalAlpha = 0.92; block(51, 32, 18, 24, 0, '#fff'); g.globalAlpha = 1; }, 0.297);
+  const { box, lid } = present(fill); at(W / 2 - 190, top - 220, 380 / 120, () => box.forEach(p => shape(p.d, p.color))); at(W / 2 + 56, top - 89, 380 / 120, () => { g.translate(-60, -60); lid.forEach(p => shape(p.d, p.color)); }, 0.297);
 
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let y = top + 190 + 42; g.fillStyle = fill; g.font = face(46 * font.scale, font.heavy); g.fillText('Your reward', W / 2, y);
   y += 30; g.fillStyle = INK; g.font = face(px * font.scale, font.heavy); for (const t of lines) { y += px * 1.2; g.fillText(t, W / 2, y - px * 0.1); }
