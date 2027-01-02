@@ -10,8 +10,8 @@ import { C, mix } from './theme';
 /** A round edge with waves: lobes is how many, deep how far they go in. */
 const edge = (lobes: number, deep: number, r = 43) => 'M' + Array.from({ length: 144 }, (_, i) => { const a = (i / 72) * Math.PI, k = r * (1 - deep + deep * Math.cos(lobes * a)); return `${(50 + k * Math.sin(a)).toFixed(1)} ${(46 - k * Math.cos(a)).toFixed(1)}`; }).join('L') + 'Z';
 /** Each kind has an edge of its own, which gets finer with the rank. */
-const EDGES: Record<Kind, [string, string, string]> = { time: [edge(8, 0.045), edge(12, 0.045), edge(18, 0.05)], money: [edge(0, 0), edge(30, 0.018), edge(40, 0.03)], cigarettes: [edge(6, 0.05), edge(6, 0.07), edge(6, 0.09)], vapes: [edge(7, 0.05), edge(7, 0.07), edge(14, 0.06)], row: [edge(5, 0.06), edge(10, 0.06), edge(15, 0.06)], body: [edge(4, 0.06), edge(4, 0.085), edge(4, 0.11)] };
-const TAILS = 'M30 74L22 99L35 94L43 104L50 80ZM70 74L78 99L65 94L57 104L50 80Z';
+export const EDGES: Record<Kind, [string, string, string]> = { time: [edge(8, 0.045), edge(12, 0.045), edge(18, 0.05)], money: [edge(0, 0), edge(30, 0.018), edge(40, 0.03)], cigarettes: [edge(6, 0.05), edge(6, 0.07), edge(6, 0.09)], vapes: [edge(7, 0.05), edge(7, 0.07), edge(14, 0.06)], row: [edge(5, 0.06), edge(10, 0.06), edge(15, 0.06)], body: [edge(4, 0.06), edge(4, 0.085), edge(4, 0.11)] };
+export const TAILS = 'M30 74L22 99L35 94L43 104L50 80ZM70 74L78 99L65 94L57 104L50 80Z';
 /** A badge: coloured when it is unlocked, grey until then. */
 export const Medal = memo(function Medal({ kind, rank, big, small, icon, on, size }: Pick<Badge, 'kind' | 'rank' | 'big' | 'small' | 'icon'> & { on: boolean; size: number }) {
   const { fill: accent, font } = useTaste(), light = mix('#FFFFFF', accent, 0.62), dark = mix('#101828', accent, 0.72), id = 'm' + accent.slice(1), ink = on ? '#fff' : C.off.ink, d = EDGES[kind][rank - 1], both = !!big && !!(small || icon);

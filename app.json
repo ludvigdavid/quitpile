@@ -2,7 +2,7 @@
   "expo": {
     "name": "Quitpile",
     "slug": "quitpile",
-    "version": "0.21.2",
+    "version": "0.22.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
