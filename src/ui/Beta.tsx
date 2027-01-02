@@ -6,11 +6,10 @@ import { Cell, Fold } from './Cell';
 import { Head } from './Head';
 import { Chips, Switch, TextLine } from './inputs';
 import { Button, T } from './parts';
-import { callOf, Password, useShared } from './Shared';
+import { callOf, Password, PIN, useShared } from './Shared';
 import { useTaste } from './taste';
 import { C } from './theme';
 
-const PIN = '1234'; // keeps her from walking into it, no more
 type Props = { save: Save; put: (s: Save) => void; doors: BetaDoors; onBadges: () => void };
 /** All rewards on or off, on every phone at once. */
 const Power = ({ save, put, doors, onBadges }: Props) => {

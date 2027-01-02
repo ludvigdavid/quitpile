@@ -25,7 +25,7 @@ const real = async () => {
   return s && raise(s);
 };
 /** What beta keeps while it is off: both lists and the names. */
-type Kept = Pick<Save, 'hers' | 'who' | 'names'> & { mine: Reward[] };
+type Kept = Pick<Save, 'hers' | 'who' | 'names' | 'locked'> & { mine: Reward[] };
 const kept = async (): Promise<Kept> => { try { const t = await AsyncStorage.getItem(KEPT); if (t) return JSON.parse(t); const old = await AsyncStorage.getItem(DRAFTS); return { mine: [], hers: old ? plain(JSON.parse(old)) : undefined }; } catch { return { mine: [] }; } };
 /** The copy that beta works on, if beta is on. One from before there were two lists has only hers. */
 const trial = async () => { try { const s = upgrade(JSON.parse((await AsyncStorage.getItem(BETA)) ?? 'null')); if (!s) return null; const t = { ...raise(s), beta: true as const }; return s.names ? t : { ...t, names: { me: '', her: '' }, hers: plain(s.rewards ?? []), rewards: [] }; } catch { return null; } };
@@ -55,7 +55,7 @@ export const useSave = () => {
     /** A copy to work on, with the rewards that were written there last time. */
     enter: async (s: Save) => { const { mine, ...k } = await kept(); put({ ...s, ...k, names: k.names ?? { me: '', her: '' }, beta: true, rewards: drafts(s, mine, Date.now()) }); },
     /** Throws the copy away and goes back to the real save. Only the rewards and the names are kept for the next time. */
-    leave: async (s: Save) => { await AsyncStorage.setItem(KEPT, JSON.stringify({ mine: s.rewards ?? [], hers: s.hers, who: s.who, names: s.names } satisfies Kept)); await AsyncStorage.removeItem(BETA); set(await real()); },
+    leave: async (s: Save) => { await AsyncStorage.setItem(KEPT, JSON.stringify({ mine: s.rewards ?? [], hers: s.hers, who: s.who, names: s.names, locked: s.locked } satisfies Kept)); await AsyncStorage.removeItem(BETA); set(await real()); },
     /** Whether the PIN has been given on this phone, now or before this was remembered. */
     known: async () => !!((await AsyncStorage.getItem(PINNED)) ?? (await AsyncStorage.getItem(PASS))),
     unlock: () => AsyncStorage.setItem(PINNED, '1'),

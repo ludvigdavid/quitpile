@@ -26,15 +26,13 @@ export const Gift = ({ save, now, put, by, onBadge, onDone }: { /** The one she 
   return r ? <Surprise {...r.x} open={open} onClose={close} /> : null;
 };
 export const Small = ({ id, text, label = text, onPress }: { id: string; text: string; label?: string; onPress: () => void }) => <Press id={id} label={label} onPress={onPress} style={{ height: 40, borderRadius: 20, paddingHorizontal: 15, justifyContent: 'center', backgroundColor: C.field }}><T size={14} color={C.quiet}>{text}</T></Press>;
-const IDEAS = ['Massage', 'Dinner out', 'Cinema', 'Flowers', 'Breakfast in bed'];
 const NONE: Item = { what: '', long: '', unit: 'min' }, MOST = 6;
 /** One thing or several, each with a time if wished. */
 const Items = ({ all, onChange }: { all: Item[]; onChange: (all: Item[]) => void }) => {
   const set = (i: number, x: Partial<Item>) => onChange(all.map((o, k) => (k === i ? { ...o, ...x } : o))), drop = (i: number) => { const rest = all.filter((_, k) => k !== i); onChange(rest.length ? rest : [NONE]); };
-  const pick = (what: string) => { const at = all.findIndex(i => i.what === what), free = all.findIndex(i => !i.what.trim()); if (at >= 0) drop(at); else if (free >= 0) set(free, { what }); else if (all.length < MOST) onChange([...all, { ...NONE, what }]); };
   return <>
     {all.map((x, i) => <View key={i} style={{ gap: 8 }}>
-      <TextLine id={i ? `reward-text-${i + 1}` : 'reward-text'} text={x.what} onText={what => set(i, { what })} hint="Write your own" label={`Reward ${i + 1}`} max={80} />
+      <TextLine id={i ? `reward-text-${i + 1}` : 'reward-text'} text={x.what} onText={what => set(i, { what })} hint="Write the reward" label={`Reward ${i + 1}`} max={80} />
       {x.what.trim() ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <TextLine id={`reward-time-${i + 1}`} text={x.long} onText={t => set(i, { long: t.replace(',', '.').replace(/[^\d.]/g, '').replace(/^\./, '').replace(/(\..*)\./, '$1') })} hint="Time" label={`Time for reward ${i + 1}, if wished`} max={4} digits="decimal" style={{ width: 78, height: 42, textAlign: 'center', paddingHorizontal: 6 }} />
         {x.long ? <Chips items={UNITS} value={x.unit} onPick={unit => set(i, { unit })} /> : <T size={14} color={C.soft}>if you like</T>}
@@ -42,7 +40,6 @@ const Items = ({ all, onChange }: { all: Item[]; onChange: (all: Item[]) => void
       </View> : null}
     </View>)}
     {all.length < MOST && all.every(i => i.what.trim()) ? <Link id="reward-more" text="Add another" onPress={() => onChange([...all, NONE])} /> : null}
-    <Chips items={IDEAS} value={all.map(i => i.what)} onPick={pick} />
   </>;
 };
 /** Under an opened badge. In beta a reward is chosen here; she sees only that there is one, until it opens. */
@@ -60,7 +57,7 @@ export const BadgeReward = ({ save, b, now, put, onDone }: { save: Save; b: Badg
       <Items all={all} onChange={setAll} />
       {b.on ? <T size={14} color={C.soft} center>This badge is unlocked already, so the reward is ready right away.</T> : null}
       <Button id="reward-save" text="Save reward" disabled={!next || text.length > LONGEST} onPress={() => { if (next) { put(add(save, next, now)); onDone(); } }} />
-      <View style={{ alignItems: 'center' }}><Small id="reward-test" text="Test the pop-up" onPress={() => try_(next ?? withBadge(b.id, 'Massage')!)} /></View>
+      <View style={{ alignItems: 'center' }}><Small id="reward-test" text="Test the pop-up" onPress={() => try_(next ?? withBadge(b.id, 'A surprise')!)} /></View>
     </>}
     {popup}
   </>;
