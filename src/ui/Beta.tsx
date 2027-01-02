@@ -4,9 +4,9 @@ import type { Save } from '../engine/time';
 import type { BetaDoors } from '../store';
 import { Cell, Fold } from './Cell';
 import { Head } from './Head';
-import { Switch, TextLine } from './inputs';
+import { Chips, Switch, TextLine } from './inputs';
 import { Button, T } from './parts';
-import { Password, useShared } from './Shared';
+import { callOf, Password, useShared } from './Shared';
 import { useTaste } from './taste';
 import { C } from './theme';
 
@@ -14,12 +14,14 @@ const PIN = '1234'; // keeps her from walking into it, no more
 type Props = { save: Save; put: (s: Save) => void; doors: BetaDoors; onBadges: () => void };
 /** All rewards on or off, on every phone at once. */
 const Power = ({ save, put, doors, onBadges }: Props) => {
-  const { accent } = useTaste(), x = useShared(doors), on = !(x.there?.off ?? save.paused), turn = () => { x.run(p => doors.power(!on, p), () => { put({ ...save, paused: on ? true : undefined }); return ''; }); };
+  const { accent } = useTaste(), x = useShared(doors), on = !(x.there?.off ?? save.paused), turn = () => { x.run(p => doors.power(!on, p), () => { put({ ...save, paused: on ? true : undefined }); return ''; }); }, call = callOf(save), names = save.names ?? { me: '', her: '' }, name = (k: 'me' | 'her', hint: string) => <View style={{ flex: 1 }}><TextLine id={'name-' + k} text={names[k]} onText={t => put({ ...save, names: { ...names, [k]: t } })} hint={hint} label={hint} max={20} /></View>;
   return <>
     <View style={{ height: 1, backgroundColor: C.line }} />
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ flex: 1 }}><T size={17} w="heavy">Rewards</T><T size={14} color={C.soft}>{on ? 'On for every phone.' : 'Off for every phone. They are hidden, not deleted.'}</T></View><Switch id="rewards-on" label="Rewards on every phone" on={on} disabled={x.busy || !x.ready} onPress={turn} /></View>
     <Password x={x} />
     {x.said ? <T size={15} color={accent} center>{x.said}</T> : null}
+    {x.there ? <><T size={17} w="heavy">This phone shows</T><Chips items={[call.me, call.her]} value={x.there.whose === 'mine' ? call.me : call.her} onPick={v => { doors.show(v === call.me ? 'mine' : 'hers').then(x.look); }} /><T size={14} color={C.soft} center>Whose rewards count down here when beta is off.</T></> : null}
+    <T size={17} w="heavy">Names</T><View style={{ flexDirection: 'row', gap: 8 }}>{name('me', 'Your name')}{name('her', 'Her name')}</View>
     <Button id="reward-badges" text="Choose rewards on the badges" onPress={onBadges} />
   </>;
 };

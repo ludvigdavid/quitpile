@@ -1,6 +1,6 @@
 // Rewards that someone wrote: what it is stays hidden until it opens, with a badge or after a number of days without smoking from the quit date.
 import { badges, fullName, type Badge } from './badges.ts';
-import { key, midnight, wholeDays, type Save } from './time.ts';
+import { key, midnight, setHabit, start, wholeDays, type Save } from './time.ts';
 export type Reward = { id: string; /** The badge it opens with. Then days is 0. */ badge?: string; /** Without a badge: after how many days it opens, or how many lie between when it repeats. */ days: number; text: string; /** Came from the place all phones share, and goes when it is taken away there. */ shared?: true; every?: true; /** Each time it was opened: the day, after how many days, and the quit time those counted from. */ log?: [day: string, at: number, since: number][]; /** It repeats and came late: those up to here are passed over. */ skip?: [at: number, since: number] };
 export const LONGEST = 300, MOST_DAYS = 999;
 const DAY = 864e5;
@@ -52,8 +52,14 @@ export const sync = (real: Save, list: Reward[], now: number, off = false): Save
 };
 /** In how many places two lists differ: a badge with another reward counts once. */
 export const differ = (a: Reward[], b: Reward[]) => { const lacks = (x: Reward[], y: Reward[]) => x.filter(r => !y.some(o => o.id === r.id)).map(r => r.badge ?? r.id); return new Set([...lacks(a, b), ...lacks(b, a)]).size; };
-/** What beta starts with: what was written there last time, and all that is real. */
-export const drafts = (real: Save, list: Reward[], now: number): Reward[] => [...publish(real, list, now).rewards!, ...(real.rewards ?? []).filter(r => !list.some(x => x.id === r.id))];
+/** As they were written, without what happened to them on one phone. */
+export const plain = (list: Reward[]): Reward[] => list.map(({ log: _, skip: __, shared: ___, ...r }) => r);
+/** Those that belong to this phone alone. */
+export const own = (list: Reward[] = []) => list.filter(r => !r.shared);
+/** What beta starts with for the tester's own: what was written there last time, and all that is real. */
+export const drafts = (real: Save, list: Reward[], now: number): Reward[] => { const mine = own(real.rewards); return [...publish({ ...real, rewards: mine }, list, now).rewards!, ...mine.filter(r => !list.some(x => x.id === r.id))]; };
+/** Stands in for her save while her rewards are written on another phone: the badges she can get, all still ahead, since her days are known only to her own phone. She smoked; the numbers only make the money and cigarette badges show. */
+export const stand = (s: Save, now: number): Save => ({ ...setHabit(start(now), { perDay: 10, packPrice: 70, perPack: 20 }, 0), currency: s.currency, beta: true, rewards: s.hers ?? [] });
 
 // A reward travels to the other phones as letters, which hide it from a glance; it is no real secret.
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz234567';

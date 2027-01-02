@@ -95,6 +95,11 @@ test('rewards turned off for every phone are hidden, none opens, and nothing is 
   assert.ok(H.home(on).shown.includes('reward')); assert.ok(!H.home(off).shown.includes('reward')); assert.equal(R.due(on, at(8)).length, 1); assert.equal(R.due(off, at(8)).length, 0); assert.equal(R.sync(off, [a, b], at(4), true), off); const back = R.sync(off, [a, b], at(8)); assert.deepEqual(back.rewards, on.rewards); assert.equal(R.due(back, at(8)).length, 1);
   assert.equal(R.differ([a, b], [b, a]), 0); assert.equal(R.differ([R.withBadge('time-1-week', 'Cinema'), b], [a, b]), 1); assert.equal(R.differ([], [a, b]), 2);
 });
+test('two lists in beta: hers stands on her own badges, and the tester has one apart', async () => {
+  const R = await import('../src/engine/rewards.ts'), B = await import('../src/engine/badges.ts'), now = t(2026, 12, 20, 15), w = R.withBadge('time-1-week', 'Massage'), c = R.withBadge('cigarettes-3', 'Spa'), v = { ...S.setHabit(S.start(t(2026, 12, 1)), { perDay: 1, packPrice: 50, perPack: 1, vape: 'pod' }, 0), quit: 'vape', hers: [w, c] };
+  const her = R.stand(v, now), all = B.badges(her, now); assert.ok(all.every(b => !b.on)); assert.ok(all.some(b => b.kind === 'cigarettes') && !all.some(b => b.kind === 'vapes')); assert.ok(!B.badges(v, now).some(b => b.kind === 'cigarettes')); assert.deepEqual(her.rewards, [w, c]); assert.equal(her.quit, undefined);
+  const mixed = R.receive(R.sync(R.add(v, R.withBadge('time-3-day', 'Book'), now), [w], now), w.id, now); assert.deepEqual(R.own(mixed.rewards).map(r => r.text), ['Book']); assert.deepEqual(R.drafts(mixed, [], now).map(r => r.text), ['Book']); assert.deepEqual(R.plain(mixed.rewards), [w, R.withBadge('time-3-day', 'Book')]);
+});
 test('a reward of several things, each with a time', async () => {
   const I = await import('../src/engine/items.ts'), R = await import('../src/engine/rewards.ts'), item = (what, long = '', unit = 'min') => ({ what, long, unit });
   for (const t of ['Massage', 'Foot massage (10 min)', 'Full-body massage with cream (1 hr)', 'Dinner + Massage (1.5 hr) + Cinema', 'Bio (2D)', '']) assert.equal(I.textOf(I.itemsOf(t)), t); // what is shared already keeps its text, and so its id
