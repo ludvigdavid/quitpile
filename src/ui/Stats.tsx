@@ -43,11 +43,11 @@ export const Stats = memo(function Stats({ save, now, onHabits }: { save: Save; 
     <Rise i={i++}><Cell style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }}><Ring part={done / steps.length} size={88} /><View style={{ flex: 1, gap: 2 }}><T size={18} w="heavy">{done} of {steps.length} accomplished</T><T size={15} color={C.soft}>Steps your body usually takes after quitting</T></View></Cell></Rise>
     <Chips items={FILTERS} value={show} onPick={setShow} />
     {some.length ? section('Your numbers') : null}
-    {some.map(x => <Rise key={x.id} i={i++}><Fold id={'stat-' + x.id} head={<Head icon={x.icon} name={x.name} value={x.value} part={x.part} note={x.goal} />}>{x.lines.map(([a, b]) => <Line key={a} name={a} value={b} />)}{x.note ? <T size={14} color={C.soft}>{x.note}</T> : null}</Fold></Rise>)}
+    {some.map(x => <Rise key={x.id} i={i++}><Fold id={'stat-' + x.id} cheer={x.part >= 1} head={<Head icon={x.icon} name={x.name} value={x.value} part={x.part} note={x.goal} />}>{x.lines.map(([a, b]) => <Line key={a} name={a} value={b} />)}{x.note ? <T size={14} color={C.soft}>{x.note}</T> : null}</Fold></Rise>)}
     {save.habits.length || show === 'Accomplished' ? null : <Cell style={{ padding: 16 }}><T size={16}>{words(save).add} to see what you save.</T><Link id="habits" text="Add" onPress={onHabits} /></Cell>}
     {body.length ? section('Your body') : null}
     {body.length ? <T size={14} color={C.soft} style={{ marginTop: -6 }}>Time passed towards what usually happens. Not a measurement of you.{vape ? ' ' + FEW : ''}</T> : null}
-    {body.map(({ s, p }) => <Rise key={s.id} i={i++}><Fold id={'step-' + s.id} head={<Head icon={s.icon} name={s.name} part={p} note={left(s, ms)} />}>
+    {body.map(({ s, p }) => <Rise key={s.id} i={i++}><Fold id={'step-' + s.id} cheer={p >= 1} head={<Head icon={s.icon} name={s.name} part={p} note={left(s, ms)} />}>
       <Said text={s.text} source={s.source} /><T size={14} color={C.soft}>100% is {s.full}. This is about people in general and can't replace a doctor.</T>
       {!vape && s.icon === 'lungs' || s.id === 'cough' ? <>{save.past.length ? <Said {...AGAIN} /> : null}{LUNGS.map(l => <Said key={l.text} {...l} />)}</> : null}
     </Fold></Rise>)}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type GestureResponderEvent, type TextStyle, type ViewStyle } from 'react-native';
+import { ConfettiLayer } from './Confetti';
 import { useInset } from './inset';
 import { useTaste } from './taste';
 import { C } from './theme';
@@ -39,7 +40,7 @@ const Digit = ({ c, size, color, ms }: { c: string; size: number; color: string;
   );
 };
 
-export const Press = ({ children, onPress, style, label, disabled, selected, id }: { children: ReactNode; onPress: () => void; style?: StyleProp<ViewStyle>; label?: string; disabled?: boolean; selected?: boolean; id?: string }) => {
+export const Press = ({ children, onPress, style, label, disabled, selected, id }: { children: ReactNode; onPress: (e: GestureResponderEvent) => void; style?: StyleProp<ViewStyle>; label?: string; disabled?: boolean; selected?: boolean; id?: string }) => {
   const v = useRef(new Animated.Value(1)).current;
   const to = (x: number) => Animated.spring(v, { toValue: x, useNativeDriver: native, speed: 40, bounciness: 8 }).start();
   return (
@@ -63,6 +64,7 @@ export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClo
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,27,40,.35)' }]} onPress={onClose} accessibilityLabel="Close" />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" bounces={false} style={[s.sheet, { maxHeight: useWindowDimensions().height * 0.94 }]} contentContainerStyle={{ padding: 22, paddingBottom: i.bottom + 20, gap: 16 }}><T size={26} w="heavy">{title}</T>{children}</ScrollView></KeyboardAvoidingView>
+        <ConfettiLayer />
       </View>
     </Modal>
   );

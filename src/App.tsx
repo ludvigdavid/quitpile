@@ -7,6 +7,7 @@ import { key, mark, type Save } from './engine/time';
 import { useNow, useSave } from './store';
 import { Badges, Unlocked } from './ui/Badges';
 import { Calendar } from './ui/Calendar';
+import { ConfettiLayer, party, useScreen } from './ui/Confetti';
 import { keepAccent } from './ui/colour';
 import { Home } from './ui/Home';
 import { useInset } from './ui/inset';
@@ -27,7 +28,7 @@ export default function App() {
 }
 function Main() {
   const [save, put] = useSave(), [fonts, setFonts] = useState(false), [box, setBox] = useState({ w: 0, h: 0 }), [shown, setShown] = useState(false), [tab, setTab] = useState<Tab>('home'), [set, setSet] = useState(false), [open, setOpen] = useState<string>(), [fresh, setFresh] = useState<string[]>([]);
-  const now = useNow(tab === 'home' && !set ? 1000 : 60000), inset = useInset(), bar = useTabsHigh(), known = save !== undefined, taste = useMemo(() => lookFor(save?.font, save?.look), [save?.font, save?.look]), ready = fonts && known && box.w > 0;
+  const now = useNow(tab === 'home' && !set ? 1000 : 60000), inset = useInset(), screen = useScreen(), bar = useTabsHigh(), known = save !== undefined, taste = useMemo(() => lookFor(save?.font, save?.look), [save?.font, save?.look]), ready = fonts && known && box.w > 0;
   const latest = useRef(save), minute = Math.floor(now / 6e4) * 6e4, today = key(new Date(now)); latest.current = save;
   useEffect(() => { if (known) loadFont(taste.font).catch(() => {}).then(() => setFonts(true)); }, [known]); // only her font, so the page opens fast
   useEffect(() => { if (known) keepAccent(taste.accent); }, [known, taste]);
@@ -46,13 +47,14 @@ function Main() {
   return (
     <Taste value={taste}><View style={{ flex: 1, backgroundColor: C.page, alignItems: 'center' }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 480, overflow: 'hidden' }} onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!typing()) setBox(b => (b.w === w && b.h === h ? b : { w, h })); }}>
-        {!ready || !shown ? null : !save ? <Welcome now={now} onStart={put} /> : <>
+        {!ready || !shown ? null : !save ? <Welcome now={now} onStart={s => { put(s); party({ x: screen.width / 2, y: screen.height * 0.6 }, { n: 80, width: 300, wait: 450 }); }} /> : <>
           {tab === 'home' && !set ? <Home save={save} now={now} width={box.w} height={box.h - bar - inset.top} top={inset.top} bottom={bar} onDay={onDay} onHabits={habits} onSettings={() => setSet(true)} />
             : <ScrollView key={set ? 'settings' : tab} testID="page" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: bar + 22, paddingHorizontal: 20, gap: 12 }}>{page(save)}</ScrollView>}
           <Tabs tab={tab} go={go} />
           {fresh.length && got.some(b => fresh.includes(b.id)) ? <Unlocked key={fresh.join()} fresh={got.filter(b => fresh.includes(b.id))} bottom={bar} onOpen={() => { setFresh([]); go('badges'); }} onGone={() => setFresh([])} /> : null}
         </>}
       </View>
+      <ConfettiLayer />
       <Loading ready={ready} onGone={() => setShown(true)} />
     </View></Taste>
   );

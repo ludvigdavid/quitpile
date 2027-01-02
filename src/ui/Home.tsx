@@ -1,17 +1,18 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, ScrollView, View, type GestureResponderEvent } from 'react-native';
 import { cells, clock, inWords, key, parts, type Save } from '../engine/time';
 import { left, percent, progress, stepsFor } from '../engine/health';
 import { words } from '../engine/words';
 import { stats } from '../engine/stats';
 import { Bar, Bubble, Cell, Fold, Line, Rise } from './Cell';
-import { Confetti } from './Confetti';
+import { party, useScreen } from './Confetti';
 import { tick } from './feel';
 import { Icon, type IconName } from './icons';
 import { useStill } from './motion';
 import { shortDate } from './Month';
 import { Digits, Press, T } from './parts';
 import { Head } from './Stats';
+import { spot } from './party';
 import { useTaste } from './taste';
 import { C, mix, SHADOW } from './theme';
 
@@ -39,7 +40,7 @@ const Clock = ({ save, now, width, height }: { save: Save; now: number; width: n
   );
 };
 /** The button that counts today in, and takes it back. */
-const Main = ({ free, on, width, height, onPress }: { /** Smoke-free or Vape-free. */ free: string; on: boolean; width: number; height: number; onPress: () => void }) => {
+const Main = ({ free, on, width, height, onPress }: { /** Smoke-free or Vape-free. */ free: string; on: boolean; width: number; height: number; onPress: (e: GestureResponderEvent) => void }) => {
   const { accent, tint } = useTaste(), still = useStill(), press = useRef(new Animated.Value(1)).current, glow = useRef(new Animated.Value(0)).current, to = (x: number) => Animated.spring(press, { toValue: x, speed: 30, bounciness: 12, useNativeDriver }).start();
   useEffect(() => { if (on || still) { glow.setValue(0); return; } const a = Animated.loop(Animated.sequence([Animated.timing(glow, { toValue: 1, duration: 1500, easing: Easing.out(Easing.quad), useNativeDriver }), Animated.delay(900)])); a.start(); return () => a.stop(); }, [on]);
   return (
@@ -64,7 +65,7 @@ const More = memo(function More({ save, now, onHabits }: { save: Save; now: numb
   </>;
 });
 export const Home = ({ save, now, width, height, top, bottom, onDay, onHabits, onSettings }: { onSettings: () => void; save: Save; now: number; width: number; /** What is free between the top and the tabs. */ height: number; top: number; bottom: number; onDay: (d: string) => void; onHabits: () => void }) => {
-  const { accent, tint } = useTaste(), today = key(new Date(now)), on = !!save.days[today], ahead = save.since > now, [shot, setShot] = useState(0), [at, setAt] = useState(0), w = width - 40, low = height < 520, minute = Math.max(Math.floor(now / 6e4) * 6e4, Math.min(save.since, now));
+  const { accent, tint } = useTaste(), today = key(new Date(now)), on = !!save.days[today], ahead = save.since > now, screen = useScreen(), w = width - 40, low = height < 520, minute = Math.max(Math.floor(now / 6e4) * 6e4, Math.min(save.since, now));
   const button = low ? 54 : 62, clockHigh = low ? 62 : 76, gap = low ? 10 : 12, cell = (w - GAP * 3) / 4, high = low ? 104 : 122;
   const four = ahead ? cells(save, now).map(c => ({ ...c, n: parts(now, save.since).find(p => p.unit === c.unit)?.n ?? 0 })) : cells(save, now);
   return (
@@ -72,9 +73,8 @@ export const Home = ({ save, now, width, height, top, bottom, onDay, onHabits, o
       <View style={{ paddingRight: 52 }}><T size={low ? 25 : 32} w="heavy" fixed>{ahead ? `Soon ${words(save).free.toLowerCase()}` : words(save).free}</T><T exact size={15} color={C.soft} style={{ marginTop: -2 }}>{ahead ? 'From' : 'Since'} {shortDate(key(new Date(save.since)))}</T><View style={{ position: 'absolute', right: -2, top: low ? 0 : 4 }}><Press id="settings" label="Settings" onPress={onSettings} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: tint }}><Icon name="gear" size={25} color={accent} /></Press></View></View>
       <View testID="time" accessibilityLabel={inWords(four)} style={{ flexDirection: 'row', gap: GAP }}>{four.map((c, i) => <Rise key={c.unit} i={i}><Count {...c} width={cell} height={high} /></Rise>)}</View>
       <Rise i={4}><Clock save={save} now={now} width={w} height={clockHigh} /></Rise>
-      {ahead ? null : <View onLayout={e => setAt(e.nativeEvent.layout.y)}><Rise i={5}><Main free={words(save).free} on={on} width={w} height={button} onPress={() => { tick(); if (!on) setShot(shot + 1); onDay(today); }} /></Rise></View>}
+      {ahead ? null : <Rise i={5}><Main free={words(save).free} on={on} width={w} height={button} onPress={e => { tick(); if (!on) party({ x: screen.width / 2, y: spot(e, screen).y }, { n: 72, width: w }); onDay(today); }} /></Rise>}
       <More save={save} now={minute} onHabits={onHabits} />
-      {ahead ? null : <Confetti shot={shot} x={20 + w / 2} y={at + button / 2} width={w} colors={[accent, mix('#FFFFFF', accent, 0.55), mix('#FFFFFF', accent, 0.25), '#FFC83D', accent, '#FF8FA3']} />}
     </ScrollView>
   );
 };

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { party, useScreen } from './Confetti';
 import { Icon, type IconName } from './icons';
 import { useStill } from './motion';
 import { T } from './parts';
+import { spot } from './party';
 import { useTaste } from './taste';
 import { C, SHADOW } from './theme';
 
@@ -30,12 +32,12 @@ export const Bar = ({ part }: { part: number }) => {
   );
 };
 /** A cell that opens when it is tapped. Its content is only made while it is open. */
-export const Fold = ({ id, head, children, start, more }: { id: string; /** Always shown under the head, and part of what opens it. */ more?: ReactNode; head: ReactNode; children: ReactNode; start?: boolean }) => {
-  const { accent } = useTaste(), still = useStill(), [open, setOpen] = useState(!!start), [there, setThere] = useState(!!start), [high, setHigh] = useState(0), v = useRef(new Animated.Value(start ? 1 : 0)).current;
+export const Fold = ({ id, head, children, start, more, cheer }: { id: string; /** Always shown under the head, and part of what opens it. */ more?: ReactNode; head: ReactNode; children: ReactNode; start?: boolean; /** Confetti when it is opened: it is accomplished. */ cheer?: boolean }) => {
+  const { accent } = useTaste(), still = useStill(), screen = useScreen(), [open, setOpen] = useState(!!start), [there, setThere] = useState(!!start), [high, setHigh] = useState(0), v = useRef(new Animated.Value(start ? 1 : 0)).current;
   useEffect(() => { if (open) setThere(true); if (open && !high) return; Animated.timing(v, { toValue: open ? 1 : 0, duration: still ? 0 : 280, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(({ finished }) => { if (finished && !open) { setThere(false); setHigh(0); } }); }, [open, high > 0]);
   return (
     <Cell>
-      <Pressable testID={id} onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ padding: 16, gap: 14 }}>
+      <Pressable testID={id} onPress={e => { if (cheer && !open) party(spot(e, screen), { n: 44 }); setOpen(!open); }} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ padding: 16, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ flex: 1 }}>{head}</View>
         <Animated.View style={{ transform: [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}><Icon name="down" size={20} width={2.2} color={open ? accent : C.faint} /></Animated.View></View>
         {more}

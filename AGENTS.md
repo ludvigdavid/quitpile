@@ -13,7 +13,7 @@ Expo (SDK 58) app: the time without smoking as years, months, weeks and days, in
 - Fonts are in `src/ui/taste.ts`, with measures taken from the font files. Only the chosen font is loaded before the page opens.
 - `src/engine/` is pure logic without React. Tests: `npm test`.
 - Saved data has a version (`v`). Old saves must keep opening: extend `upgrade()` in `src/engine/time.ts`. The piggy bank version's save is kept under `quitpile-piggy`.
-- The confetti (`Confetti`) has a web and a phone version. It moves with transform and opacity only and stays away with Reduce Motion (`motion.ts`). The page behind the cells is plain white: a pattern of icons and a color glow were both turned down.
+- The confetti (`party()` in `Confetti`) has a web and a phone version, many colors, and at most 160 pieces at a time. It is for what she achieved: marking a day, a new or pressed unlocked badge, opening an accomplished step, finishing the setup. Never for locked badges, Undo or "I smoked". It moves with transform and opacity only and stays away with Reduce Motion (`motion.ts`). The page behind the cells is plain white: a pattern of icons and a color glow were both turned down.
 - On the web iOS blurs the top edge unless a solid fixed bar covers it: `#edge` in `tools/web.sh`, height in `src/ui/inset.ts`. Use `useInset`, not `useSafeAreaInsets`.
 - Start: the loading page is in index.html itself (`tools/load.html`, filled by `tools/load.py`), so it needs no files. It moves with `transform` and `opacity` only and always comes to rest before the app opens. Its color is the accent, kept in `quitpile-accent`. `app.js` starts after the first picture is drawn.
 - Web files carry the version in their address, so new code never meets an old file.

@@ -5,23 +5,25 @@ import { percent } from '../engine/health';
 import type { Save } from '../engine/time';
 import { words } from '../engine/words';
 import { Bar, Cell, Rise, Title } from './Cell';
+import { party, useScreen } from './Confetti';
 import { Medal } from './Medal';
 import { useStill } from './motion';
 import { shortDate } from './Month';
 import { Button, Link, Press, Sheet, T } from './parts';
+import { spot } from './party';
 import { useTaste } from './taste';
 import { C, SHADOW } from './theme';
 
 const KINDS: [Kind, string][] = [['time', 'Time'], ['row', 'Days in a row'], ['money', 'Money saved'], ['vapes', 'Vapes not used'], ['cigarettes', 'Cigarettes not smoked'], ['body', 'Your body']];
 const One = memo(function One({ b, width, onPress }: { b: Badge; width: number; onPress: (id: string) => void }) {
-  const { accent } = useTaste(), on = !!b.on;
-  return <View style={{ width }}><Press id={'badge-' + b.id} label={`${b.name}, ${on ? 'unlocked' : 'locked, ' + percent(b.part)}`} onPress={() => onPress(b.id)} style={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 3, gap: 3 }}>
+  const { accent } = useTaste(), screen = useScreen(), on = !!b.on;
+  return <View style={{ width }}><Press id={'badge-' + b.id} label={`${b.name}, ${on ? 'unlocked' : 'locked, ' + percent(b.part)}`} onPress={e => { if (on) party(spot(e, screen)); onPress(b.id); }} style={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 3, gap: 3 }}>
     <Medal kind={b.kind} rank={b.rank} big={b.big} small={b.small} icon={b.icon} on={on} size={Math.min(84, width - 14)} /><T exact size={14} w="heavy" center color={on ? C.ink : C.soft}>{b.name}</T><T exact size={12.5} center color={on ? accent : C.soft}>{on ? shortDate(b.on!) : percent(b.part)}</T>
   </Press></View>;
 }, (a, b) => a.b.id === b.b.id && a.b.on === b.b.on && a.width === b.width && a.b.name === b.b.name && percent(a.b.part) === percent(b.b.part));
 /** All badges: unlocked ones in colour with their day, the others grey with how far she has come. */
 export const Badges = memo(function Badges({ save, now, width, onHabits }: { save: Save; /** In whole minutes. */ now: number; width: number; onHabits: () => void }) {
-  const { accent } = useTaste(), all = badges(save, now), got = all.filter(b => b.on).length, next = all.find(b => b.kind === 'time' && !b.on), [id, setId] = useState<string>(), [open, setOpen] = useState(false), b = all.find(x => x.id === id), one = Math.floor((width - 40 - 20) / 3), show = useRef((i: string) => { setId(i); setOpen(true); }).current;
+  const { accent } = useTaste(), screen = useScreen(), all = badges(save, now), got = all.filter(b => b.on).length, next = all.find(b => b.kind === 'time' && !b.on), [id, setId] = useState<string>(), [open, setOpen] = useState(false), b = all.find(x => x.id === id), one = Math.floor((width - 40 - 20) / 3), show = useRef((i: string) => { setId(i); setOpen(true); }).current;
   return <>
     <Title>Badges</Title>
     <Rise><Cell style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }}>{next ? <Medal {...next} on={false} size={82} /> : null}<View style={{ flex: 1, gap: 7 }}><T size={18} w="heavy">{got} of {all.length} unlocked</T>{next ? <><Bar part={next.part} /><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><T size={14} color={C.soft} style={{ flexShrink: 1 }}>Next: {next.name}</T><T size={14} color={accent}>{next.left}</T></View></> : null}</View></Cell></Rise>
@@ -31,7 +33,7 @@ export const Badges = memo(function Badges({ save, now, width, onHabits }: { sav
     </Cell></Rise> : null; })}
     {save.habits.length ? null : <Cell style={{ padding: 16 }}><T size={16}>{words(save).add} to get badges for money.</T><Link id="habits" text="Add" onPress={onHabits} /></Cell>}
     <Sheet open={open && !!b} onClose={() => setOpen(false)} title={b?.name ?? ''}>{b ? <>
-      <View style={{ alignItems: 'center', paddingVertical: 6 }}><Medal {...b} on={!!b.on} size={168} /></View>
+      <View style={{ alignItems: 'center', paddingVertical: 6 }}><Press id="medal" label={b.name} disabled={!b.on} onPress={e => party(spot(e, screen))}><Medal {...b} on={!!b.on} size={168} /></Press></View>
       <T size={17}>{b.text}</T>
       {b.on ? <T size={17} w="heavy" color={accent}>Unlocked {shortDate(b.on)}</T> : <View style={{ gap: 7 }}><Bar part={b.part} /><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T size={15} color={C.soft}>{b.left}</T><T size={15} w="heavy" color={accent}>{percent(b.part)}</T></View></View>}
       <Button id="close" text="Close" onPress={() => setOpen(false)} /></> : null}</Sheet>
@@ -39,8 +41,9 @@ export const Badges = memo(function Badges({ save, now, width, onHabits }: { sav
 });
 /** Comes up over the bar at the bottom when badges are unlocked, and leaves by itself. */
 export const Unlocked = ({ fresh, bottom, onOpen, onGone }: { fresh: Badge[]; bottom: number; onOpen: () => void; onGone: () => void }) => {
-  const { accent } = useTaste(), still = useStill(), v = useRef(new Animated.Value(0)).current, spin = useRef(new Animated.Value(still ? 1 : 0)).current, b = finest(fresh), useNativeDriver = Platform.OS !== 'web';
+  const { accent } = useTaste(), still = useStill(), screen = useScreen(), v = useRef(new Animated.Value(0)).current, spin = useRef(new Animated.Value(still ? 1 : 0)).current, b = finest(fresh), useNativeDriver = Platform.OS !== 'web';
   useEffect(() => {
+    party({ x: screen.width / 2, y: screen.height - bottom - 60 }, { n: 72, width: 300, wait: 250 });
     const go = (toValue: number) => Animated.spring(v, { toValue, speed: 9, bounciness: toValue ? 9 : 0, useNativeDriver }); go(1).start();
     Animated.timing(spin, { toValue: 1, duration: still ? 0 : 1100, delay: still ? 0 : 200, useNativeDriver }).start();
     const id = setTimeout(() => go(0).start(onGone), 6000); return () => clearTimeout(id);
