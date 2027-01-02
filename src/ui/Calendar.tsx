@@ -23,7 +23,7 @@ const One = memo(function One({ month, days, first, today, width, onDay }: Props
       {Array.from({ length: n }, (_, i) => {
         const d = `${month}-${String(i + 1).padStart(2, '0')}`, col = (lead + i) % 7, on = !!days[d], open = d >= first && d <= today, now = d === today;
         return (
-          <Pressable key={d} testID={'day-' + d} disabled={!open} onPress={e => { tick(); if (!on) party(spot(e, screen), { n: 32, width: 40 }); onDay(d); }} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !open }} accessibilityLabel={`${now ? 'Today' : longDate(d)}${on ? ', marked' : ''}`} style={{ width: cell, height: row, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable key={d} testID={'day-' + d} disabled={!open} onPress={e => { tick(); if (!on) party(spot(e, screen), { n: 32, width: 40, hard: now ? 1 : 0 }); onDay(d); }} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !open }} accessibilityLabel={`${now ? 'Today' : longDate(d)}${on ? ', marked' : ''}`} style={{ width: cell, height: row, alignItems: 'center', justifyContent: 'center' }}>
             {([-1, 1] as const).map(side => flows(d, col, side) ? <View key={side} style={{ position: 'absolute', top: (row - dot) / 2, height: dot, left: side < 0 ? 0 : cell / 2, width: cell / 2 + 0.5, backgroundColor: tint }} /> : null)}
             <View style={{ width: dot, height: dot, borderRadius: dot / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? fill : undefined, borderWidth: !on && now ? 2 : 0, borderColor: accent }}><T size={16} exact w={on || now ? 'heavy' : 'bold'} color={on ? '#fff' : now ? accent : open ? C.ink : C.faint}>{i + 1}</T></View>
           </Pressable>

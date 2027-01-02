@@ -44,7 +44,7 @@ const Clock = ({ save, now, size: tall }: { save: Save; now: number; size: numbe
 const Week = ({ save, today, width, onDay }: { save: Save; today: string; width: number; onDay: (d: string) => void }) => {
   const { accent, fill } = useTaste(), screen = useScreen(), one = width / 7, dot = Math.min(36, one - 5), first = firstDay(save);
   return <View style={{ flexDirection: 'row' }}>{Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map(d => { const on = !!save.days[d], now = d === today, open = d >= first && d <= today; return (
-    <Pressable key={d} testID={'week-' + d} disabled={!open} onPress={e => { tick(); if (!on) party(spot(e, screen), { n: now ? 64 : 32, width: 40 }); onDay(d); }} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !open }} accessibilityLabel={`${now ? 'Today' : longDate(d)}${on ? ', marked' : ''}`} style={{ width: one, alignItems: 'center', gap: 4 }}>
+    <Pressable key={d} testID={'week-' + d} disabled={!open} onPress={e => { tick(); if (!on) party(spot(e, screen), { n: now ? 64 : 32, width: 40, hard: now ? 1 : 0 }); onDay(d); }} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !open }} accessibilityLabel={`${now ? 'Today' : longDate(d)}${on ? ', marked' : ''}`} style={{ width: one, alignItems: 'center', gap: 4 }}>
       <T exact size={13} w={now ? 'heavy' : 'bold'} color={now ? accent : open ? C.soft : C.faint}>{'SMTWTFS'[parse(d).getDay()]}</T>
       <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: on ? fill : now ? C.card : C.field, borderWidth: now && !on ? 2 : 0, borderColor: accent, alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="check" size={dot * 0.5} width={3} color="#fff" /> : <T exact size={14} w="heavy" color={now ? accent : open ? C.soft : C.faint}>{Number(d.slice(8))}</T>}</View>
     </Pressable>); })}</View>;
@@ -109,7 +109,7 @@ export const Home = ({ save, now, width, height, top, bottom, onDay, onHabits, o
       <Rise><Cell style={{ padding: pad, gap: low ? 9 : 14, borderRadius: 28 }}>
         <View testID="time" accessibilityLabel={inWords(four)} style={{ flexDirection: 'row', gap: GAP }}>{four.map(c => <Count key={c.unit} {...c} width={(inner - GAP * 3) / 4} height={low ? 76 : 100} />)}</View>
         <Clock save={save} now={now} size={low ? 16 : 20} />
-        {ahead ? null : <><Week save={save} today={today} width={inner} onDay={onDay} /><Main free={free} on={on} width={inner} height={low ? 50 : 58} onPress={e => { tick(); if (!on) party({ x: screen.width / 2, y: spot(e, screen).y }, { n: 72, width: w }); onDay(today); }} /></>}
+        {ahead ? null : <><Week save={save} today={today} width={inner} onDay={onDay} /><Main free={free} on={on} width={inner} height={low ? 50 : 58} onPress={e => { tick(); if (!on) party({ x: screen.width / 2, y: spot(e, screen).y }, { n: 72, width: w, hard: 1 }); onDay(today); }} /></>}
       </Cell></Rise>
       <More save={save} now={minute} width={w} onHabits={onHabits} onBadges={onBadges} onArrange={onArrange} onDragging={setDrag} />
     </ScrollView>

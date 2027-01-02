@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, View } from 'react-native';
-import { badges, finest, type Badge, type Kind } from '../engine/badges';
+import { badges, finest, type Badge, type Hard, type Kind } from '../engine/badges';
 import { percent } from '../engine/health';
 import type { Save } from '../engine/time';
 import { words } from '../engine/words';
@@ -11,13 +11,14 @@ import { useStill } from './motion';
 import { shortDate } from './Month';
 import { Button, Link, Press, Sheet, T } from './parts';
 import { spot } from './party';
+import { ringing } from './sound';
 import { useTaste } from './taste';
 import { C } from './theme';
 
 const KINDS: [Kind, string][] = [['time', 'Time'], ['row', 'Days in a row'], ['money', 'Money saved'], ['vapes', 'Vapes not used'], ['cigarettes', 'Cigarettes not smoked'], ['body', 'Your body']];
 const One = memo(function One({ b, width, onPress }: { b: Badge; width: number; onPress: (id: string) => void }) {
   const { accent } = useTaste(), screen = useScreen(), on = !!b.on;
-  return <View style={{ width }}><Press id={'badge-' + b.id} label={`${b.name}, ${on ? 'unlocked' : 'locked, ' + percent(b.part)}`} onPress={e => { if (on) party(spot(e, screen)); onPress(b.id); }} style={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 3, gap: 3 }}>
+  return <View style={{ width }}><Press id={'badge-' + b.id} label={`${b.name}, ${on ? 'unlocked' : 'locked, ' + percent(b.part)}`} onPress={e => { if (on) party(spot(e, screen), { hard: b.hard }); onPress(b.id); }} style={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 3, gap: 3 }}>
     <Medal kind={b.kind} rank={b.rank} big={b.big} small={b.small} icon={b.icon} on={on} size={Math.min(84, width - 14)} /><T exact size={14} w="heavy" center color={on ? C.ink : C.soft}>{b.name}</T><T exact size={12.5} center color={on ? accent : C.soft}>{on ? shortDate(b.on!) : percent(b.part)}</T>
   </Press></View>;
 }, (a, b) => a.b.id === b.b.id && a.b.on === b.b.on && a.width === b.width && a.b.name === b.b.name && percent(a.b.part) === percent(b.b.part));
@@ -33,7 +34,7 @@ export const Badges = memo(function Badges({ save, now, width, onHabits }: { sav
     </Cell></Rise> : null; })}
     {save.habits.length ? null : <Rise i={7}><Cell style={{ padding: 16 }}><T size={16}>{words(save).add} to get badges for money.</T><Link id="habits" text="Add" onPress={onHabits} /></Cell></Rise>}
     <Sheet open={open && !!b} onClose={() => setOpen(false)} title={b?.name ?? ''}>{b ? <>
-      <View style={{ alignItems: 'center', paddingVertical: 6 }}><Press id="medal" label={b.name} disabled={!b.on} onPress={e => party(spot(e, screen))}><Medal {...b} on={!!b.on} size={168} /></Press></View>
+      <View style={{ alignItems: 'center', paddingVertical: 6 }}><Press id="medal" label={b.name} disabled={!b.on} onPress={e => party(spot(e, screen), { hard: b.hard })}><Medal {...b} on={!!b.on} size={168} /></Press></View>
       <T size={17}>{b.text}</T>
       {b.on ? <T size={17} w="heavy" color={accent}>Unlocked {shortDate(b.on)}</T> : <View style={{ gap: 7 }}><Bar part={b.part} /><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T size={15} color={C.soft}>{b.left}</T><T size={15} w="heavy" color={accent}>{percent(b.part)}</T></View></View>}
       <Button id="close" text="Close" onPress={() => setOpen(false)} /></> : null}</Sheet>
@@ -43,7 +44,9 @@ export const Badges = memo(function Badges({ save, now, width, onHabits }: { sav
 export const Unlocked = ({ fresh, bottom, onOpen, onGone }: { fresh: Badge[]; bottom: number; onOpen: () => void; onGone: () => void }) => {
   const { accent } = useTaste(), still = useStill(), screen = useScreen(), v = useRef(new Animated.Value(0)).current, spin = useRef(new Animated.Value(still ? 1 : 0)).current, b = finest(fresh), useNativeDriver = Platform.OS !== 'web';
   useEffect(() => {
-    party({ x: screen.width / 2, y: screen.height - bottom - 60 }, { n: 72, width: 300, wait: 250 });
+    // Marking today has just played its trumpet: an equal one is not needed, a bigger one comes after it
+    const hard = Math.max(...fresh.map(x => x.hard)) as Hard, left = ringing(), silent = left > 0 && hard < 2;
+    party({ x: screen.width / 2, y: screen.height - bottom - 60 }, { n: 72, width: 300, wait: silent ? 250 : Math.max(250, left), hard, silent });
     const go = (toValue: number) => Animated.spring(v, { toValue, speed: 9, bounciness: toValue ? 9 : 0, useNativeDriver }); go(1).start();
     Animated.timing(spin, { toValue: 1, duration: still ? 0 : 1100, delay: still ? 0 : 200, useNativeDriver }).start();
     const id = setTimeout(() => go(0).start(onGone), 6000); return () => clearTimeout(id);
