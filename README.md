@@ -1,6 +1,6 @@
 # Quitpile
 
-Your time without smoking in years, months, weeks and days, with money saved, health steps, statistics and a calendar of smoke-free days.
+Your time without smoking or vaping in years, months, weeks and days, with money saved, health steps, statistics and a calendar of smoke-free days.
 
 - iPhone app made with Expo (SDK 58). Everything is stored on the phone, no accounts.
 - `npm install`, then `npm run check` (types and tests) and `npm run web:build` (preview in `dist/`).

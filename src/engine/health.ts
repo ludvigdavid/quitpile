@@ -2,7 +2,7 @@
 // 2027-01-01 or 2027-01-02. Common claims without a good source are left out on purpose ("lung function up by 10 %", "the cilia grow back").
 // The percentages are time, never a measurement. Where a source gives a range, 100 % is its later end, so nothing is promised too early. Where the WHO and the CDC differ on the heart, the later CDC times are used.
 export type Source = { text: string; url: string };
-export type Step = { id: string; icon: 'leaf' | 'pulse' | 'drop' | 'wind' | 'cup' | 'flame' | 'smile' | 'lungs' | 'heart' | 'shield'; /** Days after quitting at 100 %. */ day: number; name: string; text: string; /** What 100 % means. */ full: string; source: Source };
+export type Step = { id: string; icon: 'leaf' | 'pulse' | 'drop' | 'wind' | 'cup' | 'flame' | 'smile' | 'lungs' | 'heart' | 'shield' | 'sun'; /** Days after quitting at 100 %. */ day: number; name: string; text: string; /** What 100 % means. */ full: string; source: Source };
 const DAY = 864e5, YEAR = 365.25;
 const who = (text: string) => ({ text: `World Health Organization: ${text}`, url: 'https://www.who.int/news-room/q-a-detail/health-benefits-of-smoking-cessation' }), cdc = (text: string) => ({ text: `CDC, the US health agency: ${text}`, url: 'https://www.cdc.gov/tobacco/about/benefits-of-quitting.html' });
 export const STEPS: Step[] = [
@@ -22,6 +22,18 @@ export const STEPS: Step[] = [
   { id: 'half', icon: 'lungs', day: 15 * YEAR, name: 'Half the lung cancer risk', text: 'The risk of lung cancer is about half of what it would have been if you had kept smoking.', full: '15 years, the later end of 10 to 15 years', source: { text: 'US Surgeon General, 2020: about half the risk of someone who keeps smoking, 10 to 15 years after quitting.', url: 'https://www.cdc.gov/tobacco/sgr/2020-smoking-cessation/pdfs/2020-cessation-sgr-chapter-4-508c.pdf' } },
   { id: 'nonsmoker', icon: 'heart', day: 15 * YEAR, name: 'A heart like a non-smoker\'s', text: 'The risk of heart disease is close to that of someone who doesn\'t smoke.', full: '15 years', source: cdc('15 years after quitting.') },
 ];
+const hughes = (text: string) => ({ text: `Hughes and others, 2020: ${text}`, url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7171279/' });
+/** Quitting vaping is much less studied, and the steps for smoking may not be used for it. These were checked on 2027-01-02. */
+export const VAPE_STEPS: Step[] = [
+  { id: 'v-nicotine', icon: 'leaf', day: 0.5, name: 'Most nicotine gone', text: 'Most of the nicotine from your last time has left your blood.', full: '12 hours, when it has halved six times', source: { text: 'Benowitz and others, 2009: nicotine in the blood halves in about 2 hours. A small part stays longer.', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2953858/' } },
+  { id: 'v-hardest', icon: 'flame', day: 2, name: 'Past the peak', text: 'Withdrawal was strongest on the first or second day.', full: '2 days', source: hughes('109 people who vaped daily stopped for 6 days. Many still had some symptoms at the end.') },
+  { id: 'v-pulse', icon: 'pulse', day: 6, name: 'Calmer heart', text: 'The resting heart rate went down, from 77 to 71 beats a minute on average.', full: '6 days', source: hughes('measured during 6 days without vaping.') },
+  { id: 'v-withdrawal', icon: 'smile', day: 14, name: 'Worst withdrawal over', text: 'The worst withdrawal lasts a few days to a couple of weeks. It differs between people.', full: '2 weeks', source: { text: 'Smokefree.gov, US National Cancer Institute, on vaping.', url: 'https://smokefree.gov/quit-vaping-dip/quit-vaping-resources/nicotine-withdrawal-vaping' } },
+  { id: 'v-mood', icon: 'sun', day: 1.5 * YEAR, name: 'Lower risk of feeling depressed', text: 'Young adults who stopped vaping had fewer new depressive symptoms than those who kept on. That doesn\'t prove that stopping was the reason.', full: '18 months, the time between the questions in the study', source: { text: 'Harlow and others, 2025.', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11879502/' } },
+  { id: 'v-life', icon: 'heart', day: 2 * YEAR, name: 'Better quality of life', text: 'Adults who stopped vaping rated their mental health and quality of life higher than before, compared with those who kept on. That doesn\'t prove that stopping was the reason.', full: '2 years, when they were asked again', source: { text: 'Dai and Young, 2025.', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12353999/' } },
+];
+export const FEW = 'There are few studies yet of what happens after quitting vaping, so there are fewer steps than for smoking.';
+export const stepsFor = (s: { quit?: 'vape' }) => (s.quit === 'vape' ? VAPE_STEPS : STEPS);
 /** Shown with the lung steps. */
 export const LUNGS: { text: string; source: Source }[] = [
   { text: 'After a year, lungs age about half as fast as in people who keep smoking.', source: { text: 'Lung Health Study, 2000, on smokers with early lung disease.', url: 'https://www.ipcrg.org/node/705' } },

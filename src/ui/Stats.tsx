@@ -1,7 +1,8 @@
 import { memo, useState } from 'react';
 import { Linking, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { AGAIN, left, LUNGS, percent, progress, STEPS, type Source } from '../engine/health';
+import { AGAIN, FEW, left, LUNGS, percent, progress, stepsFor, type Source } from '../engine/health';
+import { words } from '../engine/words';
 import { stats } from '../engine/stats';
 import type { Save } from '../engine/time';
 import { Bar, Bubble, Cell, Fold, Line, Rise, Title } from './Cell';
@@ -34,21 +35,21 @@ const Ring = ({ part, size }: { part: number; size: number }) => {
 const FILTERS = ['All', 'In progress', 'Accomplished'] as const;
 /** As much as can be counted. Each cell opens for more. */
 export const Stats = memo(function Stats({ save, now, onHabits }: { save: Save; /** In whole minutes. */ now: number; onHabits: () => void }) {
-  const [show, setShow] = useState<(typeof FILTERS)[number]>('All'), ms = now - save.since, mine = stats(save, now), steps = STEPS.map(s => ({ s, p: progress(s, ms) })), done = steps.filter(x => x.p >= 1).length, want = (p: number) => show === 'All' || (show === 'Accomplished') === p >= 1;
+  const [show, setShow] = useState<(typeof FILTERS)[number]>('All'), ms = now - save.since, mine = stats(save, now), vape = save.quit === 'vape', steps = stepsFor(save).map(s => ({ s, p: progress(s, ms) })), done = steps.filter(x => x.p >= 1).length, want = (p: number) => show === 'All' || (show === 'Accomplished') === p >= 1;
   const body = [...steps.filter(x => x.p < 1), ...steps.filter(x => x.p >= 1).reverse()].filter(x => want(x.p)), some = mine.filter(x => want(x.part)); let i = 0;
   const section = (text: string) => <T size={19} w="heavy" style={{ marginTop: 10 }}>{text}</T>;
   return <>
     <Title>Statistics</Title>
-    <Rise i={i++}><Cell style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }}><Ring part={done / STEPS.length} size={88} /><View style={{ flex: 1, gap: 2 }}><T size={18} w="heavy">{done} of {STEPS.length} accomplished</T><T size={15} color={C.soft}>Steps your body usually takes after quitting</T></View></Cell></Rise>
+    <Rise i={i++}><Cell style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }}><Ring part={done / steps.length} size={88} /><View style={{ flex: 1, gap: 2 }}><T size={18} w="heavy">{done} of {steps.length} accomplished</T><T size={15} color={C.soft}>Steps your body usually takes after quitting</T></View></Cell></Rise>
     <Chips items={FILTERS} value={show} onPick={setShow} />
     {some.length ? section('Your numbers') : null}
     {some.map(x => <Rise key={x.id} i={i++}><Fold id={'stat-' + x.id} head={<Head icon={x.icon} name={x.name} value={x.value} part={x.part} note={x.goal} />}>{x.lines.map(([a, b]) => <Line key={a} name={a} value={b} />)}{x.note ? <T size={14} color={C.soft}>{x.note}</T> : null}</Fold></Rise>)}
-    {save.habits.length || show === 'Accomplished' ? null : <Cell style={{ padding: 16 }}><T size={16}>Add what you smoked to see money, cigarettes and time.</T><Link id="habits" text="Add" onPress={onHabits} /></Cell>}
+    {save.habits.length || show === 'Accomplished' ? null : <Cell style={{ padding: 16 }}><T size={16}>{words(save).add} to see what you save.</T><Link id="habits" text="Add" onPress={onHabits} /></Cell>}
     {body.length ? section('Your body') : null}
-    {body.length ? <T size={14} color={C.soft} style={{ marginTop: -6 }}>Time passed towards what usually happens. Not a measurement of you.</T> : null}
+    {body.length ? <T size={14} color={C.soft} style={{ marginTop: -6 }}>Time passed towards what usually happens. Not a measurement of you.{vape ? ' ' + FEW : ''}</T> : null}
     {body.map(({ s, p }) => <Rise key={s.id} i={i++}><Fold id={'step-' + s.id} head={<Head icon={s.icon} name={s.name} part={p} note={left(s, ms)} />}>
       <Said text={s.text} source={s.source} /><T size={14} color={C.soft}>100% is {s.full}. This is about people in general and can't replace a doctor.</T>
-      {s.icon === 'lungs' || s.id === 'cough' ? <>{save.past.length ? <Said {...AGAIN} /> : null}{LUNGS.map(l => <Said key={l.text} {...l} />)}</> : null}
+      {!vape && s.icon === 'lungs' || s.id === 'cough' ? <>{save.past.length ? <Said {...AGAIN} /> : null}{LUNGS.map(l => <Said key={l.text} {...l} />)}</> : null}
     </Fold></Rise>)}
   </>;
 });

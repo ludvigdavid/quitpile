@@ -1,11 +1,13 @@
 // The time without smoking, and what is saved. No React here.
-export type Habit = { /** From when it counts, in ms. */ from: number; perDay: number; packPrice: number; perPack: number };
+export type Habit = { /** From when it counts, in ms. */ from: number; perDay: number; packPrice: number; perPack: number; /** Set when it is a vape. Then perDay is the part of one that goes in a day, and perPack is 1. */ vape?: Vape };
+export type Vape = 'disposable' | 'pod' | 'bottle';
 export type Save = {
   v: 2;
   /** When she quit, in ms. May lie ahead. The time runs by itself from here. */ since: number;
   /** Earlier times without smoking, each ended by "I smoked". Their money still counts. */ past: [from: number, to: number][];
   /** Days marked in the calendar. A mark on today counts the whole day in at once; other marks change no numbers. */ days: Record<string, true>; /** The day whose mark "I smoked" took away, in case that is undone. */ unmarked?: string;
   /** What she used to smoke. A new price counts from that moment. Empty until she fills it in. */ habits: Habit[];
+  /** Empty for cigarettes. */ quit?: 'vape';
   currency: string; /** Names in src/ui/theme.ts and src/ui/taste.ts; empty for the usual. */ look: string; font: string; /** Badges that were there last time, so only new ones are celebrated. */ seen?: string[];
 };
 export type Unit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'min' | 'sec';
@@ -88,15 +90,16 @@ export const firstDay = (s: Save) => key(new Date(Math.min(s.since, ...s.past.ma
 
 export const CURRENCIES = ['kr', '€', '$', '£', 'zł', 'CHF'] as const;
 export const habitNow = (s: Save) => s.habits.at(-1);
-/** The first answer counts from the start, later ones from now on. */
-export const setHabit = (s: Save, h: Omit<Habit, 'from'>, now: number): Save => ({ ...s, habits: s.habits.length ? [...s.habits, { ...h, from: now }] : [{ ...h, from: 0 }] });
+/** The first answer counts from the start, later ones from now on, unless she wants everything counted again. */
+export const setHabit = (s: Save, h: Omit<Habit, 'from'>, now: number, all = false): Save => ({ ...s, habits: s.habits.length && !all ? [...s.habits, { ...h, from: now }] : [{ ...h, from: 0 }] });
 export const costPerDay = (h: Omit<Habit, 'from'>) => (h.perDay * h.packPrice) / h.perPack;
 /** Adds up something per day over all time without smoking. */
 const sum = (s: Save, now: number, perDay: (h: Habit) => number) => [...s.past, [s.since, now] as const].reduce((all, [a, b]) => all + s.habits.reduce((n, h, i) => {
   const from = Math.max(a, h.from), to = Math.min(b, s.habits[i + 1]?.from ?? Infinity); return to > from ? n + ((to - from) / DAY) * perDay(h) : n;
 }, 0), 0);
 export const saved = (s: Save, now: number) => sum(s, now, costPerDay);
-export const notSmoked = (s: Save, now: number) => sum(s, now, h => h.perDay);
+export const notSmoked = (s: Save, now: number) => sum(s, now, h => (h.vape ? 0 : h.perDay));
+export const notVaped = (s: Save, now: number) => sum(s, now, h => (h.vape ? h.perDay : 0));
 /** Whole amounts, with a thin space between the thousands. */
 export const number = (n: number) => String(Math.floor(n + 1e-6)).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 export const money = (n: number, cur: string) => (cur === 'kr' || cur === 'zł' || cur === 'CHF' ? `${number(n)}\u00a0${cur}` : cur + number(n));

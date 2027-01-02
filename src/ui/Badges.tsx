@@ -3,6 +3,7 @@ import { Animated, Platform, Pressable, View } from 'react-native';
 import { badges, finest, type Badge, type Kind } from '../engine/badges';
 import { percent } from '../engine/health';
 import type { Save } from '../engine/time';
+import { words } from '../engine/words';
 import { Bar, Cell, Rise, Title } from './Cell';
 import { Medal } from './Medal';
 import { useStill } from './motion';
@@ -11,7 +12,7 @@ import { Button, Link, Press, Sheet, T } from './parts';
 import { useTaste } from './taste';
 import { C, SHADOW } from './theme';
 
-const KINDS: [Kind, string][] = [['time', 'Time'], ['row', 'Days in a row'], ['money', 'Money saved'], ['cigarettes', 'Cigarettes not smoked'], ['body', 'Your body']];
+const KINDS: [Kind, string][] = [['time', 'Time'], ['row', 'Days in a row'], ['money', 'Money saved'], ['vapes', 'Vapes not used'], ['cigarettes', 'Cigarettes not smoked'], ['body', 'Your body']];
 const One = memo(function One({ b, width, onPress }: { b: Badge; width: number; onPress: (id: string) => void }) {
   const { accent } = useTaste(), on = !!b.on;
   return <View style={{ width }}><Press id={'badge-' + b.id} label={`${b.name}, ${on ? 'unlocked' : 'locked, ' + percent(b.part)}`} onPress={() => onPress(b.id)} style={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 3, gap: 3 }}>
@@ -28,7 +29,7 @@ export const Badges = memo(function Badges({ save, now, width, onHabits }: { sav
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 8 }}><T size={18} w="heavy">{name}</T><T size={15} w="heavy" color={accent}>{mine.filter(x => x.on).length} of {mine.length}</T></View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{mine.map(x => <One key={x.id} b={x} width={one} onPress={show} />)}</View>
     </Cell></Rise> : null; })}
-    {save.habits.length ? null : <Cell style={{ padding: 16 }}><T size={16}>Add what you smoked to get badges for money and cigarettes.</T><Link id="habits" text="Add" onPress={onHabits} /></Cell>}
+    {save.habits.length ? null : <Cell style={{ padding: 16 }}><T size={16}>{words(save).add} to get badges for money.</T><Link id="habits" text="Add" onPress={onHabits} /></Cell>}
     <Sheet open={open && !!b} onClose={() => setOpen(false)} title={b?.name ?? ''}>{b ? <>
       <View style={{ alignItems: 'center', paddingVertical: 6 }}><Medal {...b} on={!!b.on} size={168} /></View>
       <T size={17}>{b.text}</T>
@@ -48,7 +49,7 @@ export const Unlocked = ({ fresh, bottom, onOpen, onGone }: { fresh: Badge[]; bo
     <Animated.View style={{ position: 'absolute', left: 20, right: 20, bottom: bottom + 12, zIndex: 4, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }}>
       <Pressable testID="unlocked" onPress={onOpen} accessibilityRole="button" accessibilityLabel={`New badge: ${b.name}`} style={{ borderRadius: 24, backgroundColor: C.card, boxShadow: `${SHADOW}, 0px 6px 30px rgba(24,32,48,0.18)`, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Animated.View style={{ transform: [{ scaleX: spin.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [1, 0, -1, 0, 1] }) }] }}><Medal {...b} on size={70} /></Animated.View>
-        <View style={{ flex: 1 }}><T size={14} w="heavy" color={accent}>{fresh.length > 1 ? `${fresh.length} new badges` : 'New badge'}</T><T size={19} w="heavy">{b.name}</T>{b.kind === 'cigarettes' ? <T size={14} color={C.soft}>cigarettes not smoked</T> : b.kind === 'money' ? <T size={14} color={C.soft}>saved</T> : null}</View>
+        <View style={{ flex: 1 }}><T size={14} w="heavy" color={accent}>{fresh.length > 1 ? `${fresh.length} new badges` : 'New badge'}</T><T size={19} w="heavy">{b.name}</T>{b.kind === 'cigarettes' ? <T size={14} color={C.soft}>cigarettes not smoked</T> : b.kind === 'vapes' ? <T size={14} color={C.soft}>not used</T> : b.kind === 'money' ? <T size={14} color={C.soft}>saved</T> : null}</View>
       </Pressable>
     </Animated.View>
   );

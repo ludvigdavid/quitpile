@@ -6,7 +6,7 @@ cd dist
 sed -i 's#\(src\|href\)="/#\1="./#g; s#width=device-width, initial-scale=1, shrink-to-fit=no#width=device-width, initial-scale=1, viewport-fit=cover#' index.html
 # Assets in the bundle are written as "/assets/…"
 sed -i 's#"/assets/#"./assets/#g' _expo/static/js/web/*.js
-sed -i 's#</title>#</title><meta name="claude:search" content="Quitpile, a quit smoking app. Counts your smoke-free years, months, weeks and days, with money saved, health steps, statistics and a calendar. White cells and one accent color.">#' index.html
+sed -i 's#</title>#</title><meta name="claude:search" content="Quitpile, an app for quitting smoking or vaping. Counts your smoke-free or vape-free years, months, weeks and days, with money saved, health steps, statistics and a calendar. White cells and one accent color.">#' index.html
 # Short, steady file names, so a new preview replaces the old files
 mv _expo/static/js/web/index-*.js app.js && rm -r _expo metadata.json && sed -i 's#\./_expo/static/js/web/index-[a-z0-9]*\.js#./app.js#' index.html
 V=$(node -p "require('../package.json').version")
