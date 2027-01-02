@@ -12,10 +12,10 @@ import { C } from './theme';
 const useNativeDriver = Platform.OS !== 'web';
 /** A white cell with a soft shadow; lighter than the page in the dark. */
 export const Cell = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ backgroundColor: C.card, borderRadius: 24, boxShadow: C.shadow }, style]}>{children}</View>;
-/** Comes up into its place, one after another. */
+/** Comes up into its place, one after another: everything on a page does, the title first (-1). */
 export const Rise = ({ i = 0, children, style }: { i?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) => {
   const still = useStill(), v = useRef(new Animated.Value(still ? 1 : 0)).current;
-  useEffect(() => { Animated.timing(v, { toValue: 1, duration: 420, delay: Math.min(i, 9) * 45, easing: Easing.out(Easing.cubic), useNativeDriver }).start(); }, [v]);
+  useEffect(() => { Animated.timing(v, { toValue: 1, duration: 420, delay: Math.min(i + 1, 10) * 45, easing: Easing.out(Easing.cubic), useNativeDriver }).start(); }, [v]);
   return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>{children}</Animated.View>;
 };
 export const Bubble = ({ name, full, size = 42 }: { name: IconName; /** In the accent colour: accomplished. */ full?: boolean; size?: number }) => {
@@ -53,4 +53,4 @@ export const Line = ({ name, value }: { name: string; value: string }) => {
   const { accent } = useTaste();
   return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><T size={16} color={C.soft}>{name}</T><T size={16} w="heavy" color={accent} style={{ flexShrink: 1, textAlign: 'right' }}>{value}</T></View>;
 };
-export const Title = ({ children }: { children: string }) => <T size={32} w="heavy" fixed style={{ marginBottom: 2 }}>{children}</T>;
+export const Title = ({ children, before }: { children: string; before?: ReactNode }) => <Rise i={-1} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>{before}<T size={32} w="heavy" fixed style={{ marginBottom: 2 }}>{children}</T></Rise>;

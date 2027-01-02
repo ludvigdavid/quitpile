@@ -31,7 +31,7 @@ export const Badges = memo(function Badges({ save, now, width, onHabits }: { sav
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 8 }}><T size={18} w="heavy">{name}</T><T size={15} w="heavy" color={accent}>{mine.filter(x => x.on).length} of {mine.length}</T></View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{mine.map(x => <One key={x.id} b={x} width={one} onPress={show} />)}</View>
     </Cell></Rise> : null; })}
-    {save.habits.length ? null : <Cell style={{ padding: 16 }}><T size={16}>{words(save).add} to get badges for money.</T><Link id="habits" text="Add" onPress={onHabits} /></Cell>}
+    {save.habits.length ? null : <Rise i={7}><Cell style={{ padding: 16 }}><T size={16}>{words(save).add} to get badges for money.</T><Link id="habits" text="Add" onPress={onHabits} /></Cell></Rise>}
     <Sheet open={open && !!b} onClose={() => setOpen(false)} title={b?.name ?? ''}>{b ? <>
       <View style={{ alignItems: 'center', paddingVertical: 6 }}><Press id="medal" label={b.name} disabled={!b.on} onPress={e => party(spot(e, screen))}><Medal {...b} on={!!b.on} size={168} /></Press></View>
       <T size={17}>{b.text}</T>
