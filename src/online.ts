@@ -1,6 +1,6 @@
 // Where the rewards that are the same on every phone are kept (tools/rewards.sql). Both values are public by design. Without them each phone has its own rewards.
 // Only the rewards go there. Her days, habits and money never leave the phone.
-const URL: string = '', KEY: string = 'sb_publishable_DwO9YSoyDh3Do4bVAm1h2A_wqkalGEB';
+const URL: string = 'https://vjaiaeywdttaogfksagl.supabase.co', KEY: string = 'sb_publishable_DwO9YSoyDh3Do4bVAm1h2A_wqkalGEB';
 export const online = !!URL;
 const call = async (name: string, body: object): Promise<unknown> => {
   const r = await fetch(`${URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY, ...(KEY.startsWith('ey') ? { authorization: `Bearer ${KEY}` } : {}) }, body: JSON.stringify(body) });
