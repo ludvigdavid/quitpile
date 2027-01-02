@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type GestureResponderEvent, type TextStyle, type ViewStyle } from 'react-native';
+import { ConfettiLayer } from './Confetti';
+import { useInset } from './inset';
+import { useTaste } from './taste';
+import { C } from './theme';
+
+/** Slanted letters reach a little outside their line, and browsers cut that off. */
+const UNCUT = (Platform.OS === 'web' ? { overflow: 'visible', textOverflow: 'clip' } : {}) as TextStyle;
+const native = Platform.OS !== 'web';
+export const T = ({ children, size = 16, w = 'bold', color = C.ink, center, fixed, exact, style, onPress }: { /** On a page that must fit the screen: doesn't grow with the phone's text size. */ exact?: boolean; onPress?: () => void; children: ReactNode; size?: number; w?: 'bold' | 'heavy'; color?: string; center?: boolean; /** Already as large as fits. */ fixed?: boolean; style?: StyleProp<TextStyle> }) => {
+  const { font } = useTaste(), big = fixed && w === 'heavy', px = fixed ? size : size * font.scale;
+  return <Text onPress={onPress} maxFontSizeMultiplier={fixed || exact ? 1 : 1.25} numberOfLines={fixed ? 1 : undefined} style={[{ fontFamily: big ? font.huge : font[w], fontSize: px, lineHeight: size * (fixed ? 1.2 : 1.3), color, textAlign: center ? 'center' : 'auto' }, big ? UNCUT : null, style]}>{children}</Text>;
+};
+
+/** A number where only the digits that changed glide into their new value. */
+export const Digits = ({ text, size, color = C.ink, ms = 520 }: { text: string; size: number; color?: string; /** 0: changes at once. */ ms?: number }) => {
+  const chars = [...text];
+  return (
+    <View style={{ flexDirection: 'row' }} accessible accessibilityLabel={text}>
+      {chars.map((c, i) => <Digit key={chars.length - i} c={c} size={size} color={color} ms={ms} />)}
+    </View>
+  );
+};
+const Digit = ({ c, size, color, ms }: { c: string; size: number; color: string; ms: number }) => {
+  const { font } = useTaste(), [pair, setPair] = useState({ now: c, before: '' });
+  const v = useRef(new Animated.Value(1)).current;
+  if (pair.now !== c) setPair({ now: c, before: ms ? pair.now : '' });
+  useEffect(() => {
+    if (!pair.before) { v.stopAnimation(); v.setValue(1); return; }
+    v.setValue(0);
+    Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+  }, [pair, v]); // ms belongs to the change, it doesn't start one
+  const st = { fontFamily: font.huge, fontSize: size, lineHeight: size * 1.2, color, fontVariant: ['tabular-nums' as const] };
+  return (
+    <View style={{ height: size * 1.2 }}>
+      <Animated.Text maxFontSizeMultiplier={1} style={[st, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [size * 0.3, 0] }) }] }]}>{pair.now}</Animated.Text>
+      {pair.before ? <Animated.Text maxFontSizeMultiplier={1} style={[st, { position: 'absolute', left: 0, opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.3] }) }] }]}>{pair.before}</Animated.Text> : null}
+    </View>
+  );
+};
+
+export const Press = ({ children, onPress, style, label, disabled, selected, id }: { children: ReactNode; onPress: (e: GestureResponderEvent) => void; style?: StyleProp<ViewStyle>; label?: string; disabled?: boolean; selected?: boolean; id?: string }) => {
+  const v = useRef(new Animated.Value(1)).current;
+  const to = (x: number) => Animated.spring(v, { toValue: x, useNativeDriver: native, speed: 40, bounciness: 8 }).start();
+  return (
+    <Pressable onPress={onPress} disabled={disabled} testID={id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, selected }} onPressIn={() => to(0.96)} onPressOut={() => to(1)}>
+      <Animated.View style={[style, { transform: [{ scale: v }] }]}>{children}</Animated.View>
+    </Pressable>
+  );
+};
+export const Button = ({ text, onPress, disabled, id }: { text: string; onPress: () => void; disabled?: boolean; id?: string }) => (
+  <Press onPress={onPress} disabled={disabled} id={id} style={[s.button, { backgroundColor: useTaste().fill }, disabled && { backgroundColor: C.line }]}>
+    <T size={17} w="heavy" color={disabled ? C.soft : '#fff'} center>{text}</T>
+  </Press>
+);
+export const Link = ({ text, onPress, id }: { text: string; onPress: () => void; id?: string }) => (
+  <Pressable onPress={onPress} testID={id} accessibilityRole="button" hitSlop={8} style={{ paddingVertical: 10, paddingHorizontal: 14, alignSelf: 'center' }}><T size={17} w="heavy" color={useTaste().accent}>{text}</T></Pressable>
+);
+export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) => {
+  const i = useInset();
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: C.scrim }]} onPress={onClose} accessibilityLabel="Close" />
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" bounces={false} style={[s.sheet, { backgroundColor: C.sheet, maxHeight: useWindowDimensions().height * 0.94 }]} contentContainerStyle={{ padding: 22, paddingBottom: i.bottom + 20, gap: 16 }}><T size={26} w="heavy">{title}</T>{children}</ScrollView></KeyboardAvoidingView>
+        <ConfettiLayer />
+      </View>
+    </Modal>
+  );
+};
+
+export const s = StyleSheet.create({
+  button: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
+  sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, flexGrow: 0, width: '100%', maxWidth: 480, alignSelf: 'center' },
+});

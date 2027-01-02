@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Quitpile</title><meta name="claude:search" content="Quitpile, an app for quitting smoking or vaping. Counts your smoke-free or vape-free years, months, weeks and days, with money saved, health steps, statistics and a calendar. White cells and one accent color.">
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  <link rel="icon" href="./favicon.ico"/><style>html{--page:#FFFFFF;--clear:rgba(255,255,255,0);--ink:#1A1F27;--soft:#667080;color-scheme:light}html.dark{--page:#0E1115;--clear:rgba(14,17,21,0);--ink:#F2F4F7;--soft:#A0AAB8;color-scheme:dark}html,body{background-color:var(--page)}#edge{position:fixed;top:0;left:0;right:0;z-index:10;height:calc(env(safe-area-inset-top, 0px) + 14px);background-color:var(--page)}#edge::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:linear-gradient(var(--page),var(--clear))}</style><style>*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important}input,textarea{-webkit-user-select:text!important;user-select:text!important}</style><link rel="apple-touch-icon" href="./apple-touch-icon.png?v=0.24.0"><link rel="manifest" href="./manifest.json"><meta name="theme-color" content="#FFFFFF"><script>(() => { let t; try { t = localStorage.getItem('quitpile-theme'); } catch {} if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) { document.documentElement.classList.add('dark'); document.querySelector('meta[name=theme-color]').content = '#0E1115'; } })();</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quitpile"><script data-version="0.24.0">(() => {
+  if (!/\.github\.io$/.test(location.hostname)) return;
+  const mine = document.currentScript.dataset.version;
+  const look = async () => {
+    try {
+      const { version } = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json();
+      if (!/^\d+\.\d+\.\d+$/.test(version) || version === mine || sessionStorage.getItem('tried') === version) return;
+      sessionStorage.setItem('tried', version);
+      location.replace(location.pathname + '?v=' + version);
+      return new Promise(() => {});
+    } catch { /* offline */ }
+  };
+  window.newest = Promise.race([look(), new Promise(r => setTimeout(r, 2500))]);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+})();
+</script><link rel="preload" as="script" href="./app.js?v=0.24.0"><link rel="preload" as="font" crossorigin href="./files/Outfit_500Medium.ttf?v=0.24.0"><link rel="preload" as="font" crossorigin href="./files/Outfit_800ExtraBold.ttf?v=0.24.0"></head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="edge" aria-hidden="true"></div><style>
+@font-face{font-family:Name;src:url(data:font/woff2;base64,d09GMgABAAAAAAUIABAAAAAACtwAAASrAAEZmgAAAAAAAAAAAAAAAAAAAAAAAAAAGjQbgTYcVgZgP1NUQVQqAFwRCAqEcIN4ATYCJAMkCxQABCAFiE4HIAwHGzgJEVWkW1F8dcAb4p/qCdo6IhAgDTuq8FO1VCxgoEvjdd7vX3NE1Fj/9uzuEX4MALHM6bgoQPtl0EfGAmD5VNw7A8bZbS9ISUZpiw8u2hYyLRlxmfAXsXCX9vpIqli6Zqf3PwBsygC4OjRNbSI7E41YQMMRKa1c0qk2awW0ezBA6V87eH788Z86QUjwVWvK3qFEVzO21c+v/07BGHsiip6IIKLoirGIvmiSRxAM7eto5VxLe3dMHw1JT8RUg/V/QR6JSE1EH0E0RV/0FRdquN69mh4ArN9L/EdzuXL9Fh2FE+/q6Tu8TVRFRdHraWkn0NW2LvhoTFQIsfli6Yhl+eVoAj+33EG2pw7lJeIbuMSdJ7fj6Eio+EP59/kL8bGrPFf/2fjRflLIEci/5Rh7Glw/YrP9OrsqL0RFpxOCIpBB3RMUVGxWBZs1F2K67c9e5T4PedSTnluLiHn2m9yAXt06tBZ3X5G1ZogBWGKOj8D/QANUUUR1j9ncWPcnp2+LHnMj39IC1121LxUnJa+cUd0zx+op47pIr4jQOpk7JS+ffTWsjVo9f/qlXuzJvEVW3dx3Eu5xH1zYUFHW5kzz56MLLw+5butpRDYqt9c+uKpHN/fe6m5EMVoo/tnuGXr0JJ7qzrEK115HvKVuc9bVzHwJM2WZXjeI3E+YWC6DbFRWPcOxZrcvNpRNcc/c27vGK/QPNVr3h2lXOjpqlUeE1WheLVI078NUiFrPjAiv1vxL6SqXsFBn5/44fS81pQAjRV47TSsBBT1v1eLNGyrz2Uta8+OgoWuBsVWana1FarapvW2qoXGiFdPh58wQdAzxMmVq9z7hvf57dvCGwf7iUd6+vtqRMjj639lvEJFSl5bSkJKRkJIWxzHfzuS6wRFXiOh6kjwdHcWVrOKM9dNsbfRT40xijtbk8WdwZzp7BQms5wsI5K3z77LmvjR/HM9/MLPIc0NLZQuWQ4tYTf1QI74Zvs2/u2y7ign2XWfqhYwpppoOX26K3f0DXlwhyE6vf+nbv4Pp1P+oa/0Hfvj+zw3gl5O3yf4X/YXNzibboKuAQLhp9pyG8vs1AFEd4qC8gzOqml2LrGXYHB52xxQ/HJNeDMv+9i+vhoKBDzF1mS7ooVTB0k+qtAF2gACxpx1QTH0C1fG+6m1K6Dg59NC1Zyyhb55IGNg3mTByeHphbP+cwSR7hwRTx1dmmBvX82FhWV17dvpoTmzCvfQMXuqesD5aJRMPjVqjDk8ylu5+G7xQHu4s/1MUaEeaVQlbBznYmV67QbUqle79YVmJeFNFD1Isf1x5zlvv8ts40NnBWxzzOn4gGdZo65V6rTYUFuVwiWYg7EvcOrV4P+T5UnjW/z33Wav0K43uN16xke1P73ezB44v/u4M80DbE65VjPvaWAHw+qMmgcIWUn2sHI4nk2FWABUXH39K1EMpLljUxz5ihBiBRR+BTpJpI1yxoxiWLiYLno/44/kVJxrt1OP7rzDYUvNrRhXemi+u2NLDcIdqjcs1wZ4tBOig0b0w2w+AROSia9dqrlDFIbUVdrWSwCnMr0zrKGgWBF7pF7NmK2H//Rq5a/mveLc1AAAAAA==)}
+#load{position:fixed;inset:0;z-index:20;background:var(--page);color:var(--ink);--a:#0A8558;transition:opacity .34s ease;will-change:opacity}
+#load>div{position:absolute;left:0;right:0;top:36%;text-align:center}
+#load svg{display:block;width:108px;height:108px;margin:0 auto 20px;overflow:visible}
+#load g{transform-box:fill-box;transform-origin:center;animation:cell .5s cubic-bezier(.3,1.5,.5,1) both;will-change:transform,opacity}
+#load g:nth-child(2){animation-delay:.14s}#load g:nth-child(3){animation-delay:.28s}#load g:nth-child(4){animation-delay:.42s}
+#load rect{fill:var(--a)}#load .tick{transform-box:fill-box;transform-origin:center;animation:cell .45s .86s cubic-bezier(.3,1.9,.5,1) both}
+#load b{font:38px Name,ui-rounded,sans-serif;letter-spacing:-.5px;display:block;animation:name .5s .5s ease-out both}
+#load button{position:absolute;left:0;right:0;top:64%;border:0;background:none;padding:14px;font:16px ui-rounded,-apple-system,sans-serif;color:var(--soft);visibility:hidden;animation:slow 0s 9s forwards}
+#load.done{opacity:0;pointer-events:none}
+@keyframes cell{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes name{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes slow{to{visibility:visible}}
+@media (prefers-reduced-motion:reduce){#load g,#load .tick,#load b{animation:none}}
+</style>
+<div id="load" role="status" aria-label="Quitpile is loading"><div><svg viewBox="0 0 100 100"><g><rect x="6" y="6" width="41" height="41" rx="13" opacity=".3"/></g><g><rect x="53" y="6" width="41" height="41" rx="13" opacity=".55"/></g><g><rect x="6" y="53" width="41" height="41" rx="13" opacity=".78"/></g><g><rect x="53" y="53" width="41" height="41" rx="13"/></g><path class="tick" d="M63.500 74.500L70.500 81.500L84 67" stroke="#fff" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><b>Quitpile</b></div><button onclick="location.reload()">Slow connection. Tap to try again.</button></div>
+<script>try { const a = localStorage.getItem('quitpile-accent'); if (/^#[0-9A-Fa-f]{6}$/.test(a)) document.getElementById('load').style.setProperty('--a', a); } catch {}</script>
+<script>
+// The app starts once this page has been drawn and moves by itself, or it would stand still while the phone reads the code.
+requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const s = document.createElement('script'); s.src = './app.js?v=0.24.0'; document.body.append(s); }, 60)));
+</script>
+<div id="root"></div>
+  
+</body>
+</html>
